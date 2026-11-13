@@ -112,3 +112,10 @@ blue = "#0a84ff"             # systemBlue
 teal = "#64d2ff"             # systemTeal
 peach = "#ff9f0a"            # systemOrange
 
+
+# Agent bar popup: plugins/dot.herdr-bar, linked with `herdr plugin link`.
+[[keys.command]]
+key = "prefix+a"
+type = "plugin_action"
+command = "dot.herdr-bar.show"
+description = "agent bar"
