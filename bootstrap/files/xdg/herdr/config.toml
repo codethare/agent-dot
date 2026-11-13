@@ -49,6 +49,9 @@ resume_agents_on_restore = true
 
 [ui]
 agent_panel_sort = "priority"
+# Static glyphs (✓ done, ○ idle, ◐ working, ✗ blocked) instead of colored dots:
+# the row icon carries state by shape, the way the reference panel's tiles do.
+status_indicators = "symbols"
 tab_bar_position = "bottom"         # footer row: metrics live in the tab bar's right side
 tab_bar_right = [
   { type = "command", command = "~/.config/herdr/footer.sh", interval_seconds = 5, timeout_seconds = 2 },
@@ -64,15 +67,17 @@ sidebar_max_width = 22
 
 [ui.sidebar.spaces]
 row_gap = 1                         # one blank row between entries, for breathing room
+# Two lines per entry: bold title, then muted detail.
 rows = [
-  ["state_icon", "workspace"],
+  ["state_icon", { token = "workspace", bold = true }],
   [{ token = "branch", fg = "#b3b3b8" }, "git_status"],
 ]
 [ui.sidebar.agents]
 row_gap = 1
+# Same shape for agents: name on the title line, "agent · tab" muted below.
 rows = [
-  ["state_icon", "workspace", "tab"],
-  [{ token = "agent", fg = "#b3b3b8" }],
+  ["state_icon", { token = "workspace", bold = true }],
+  [{ token = "agent", fg = "#b3b3b8" }, { token = "tab", fg = "#b3b3b8" }],
 ]
 
 [theme]
