@@ -26,6 +26,7 @@ map_entries() {
     "pi/themes"                        ".pi/agent/themes"                        "tree" \
     "pi/extensions"                    ".pi/agent/extensions"                    "tree" \
     "xdg/herdr/config.toml"            ".config/herdr/config.toml"               "file" \
+    "xdg/herdr/footer.sh"              ".config/herdr/footer.sh"                 "file" \
     "xdg/herdr/.plugins.lock"          ".config/herdr/.plugins.lock"             "file" \
     "xdg/ponytail/config.json"         ".config/ponytail/config.json"            "file" \
     "xdg/rpiv-advisor/advisor.json"    ".config/rpiv-advisor/advisor.json"       "file" \
@@ -39,9 +40,13 @@ map_entries() {
 repo_path() { printf '%s/%s\n' "$FILES_DIR" "$1"; }
 host_path() { printf '%s/%s\n' "$HOST_HOME" "$1"; }
 
-# File mode applied on restore; only the skills-pull script is executable.
+# File mode applied on restore; only the skills-pull script and the herdr
+# footer command (run by the server every few seconds) are executable.
 entry_mode() {
-  if [ "$1" = ".local/bin/skills-pull" ]; then echo 0755; else echo 0644; fi
+  case $1 in
+    .local/bin/skills-pull | .config/herdr/footer.sh) echo 0755 ;;
+    *) echo 0644 ;;
+  esac
 }
 
 sanitize_copy() { python3 "$BOOTSTRAP_DIR/sanitize.py" "$1" "$2" "$3"; }

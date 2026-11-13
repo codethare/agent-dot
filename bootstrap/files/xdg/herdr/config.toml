@@ -63,16 +63,16 @@ sidebar_max_width = 22
 # workspace tree
 
 [ui.sidebar.spaces]
-row_gap = 1                         # macOS sidebar rhythm: blank line between entries
+row_gap = 1                         # one blank row between entries, for breathing room
 rows = [
   ["state_icon", "workspace"],
-  [{ token = "branch", fg = "#98989d" }, "git_status"],
+  [{ token = "branch", fg = "#b3b3b8" }, "git_status"],
 ]
 [ui.sidebar.agents]
 row_gap = 1
 rows = [
   ["state_icon", "workspace", "tab"],
-  [{ token = "agent", fg = "#98989d" }],
+  [{ token = "agent", fg = "#b3b3b8" }],
 ]
 
 [theme]
@@ -82,19 +82,23 @@ auto_switch = false
 [theme.custom]
 # macOS dark system colors. Sidebar sits one step above the content area, as in
 # Finder; active_row_bg is the focused Space/Agent row, selection_bg the
-# Navigate-mode cursor row.
+# Navigate-mode cursor row. Row highlights stay dark enough for the accent and
+# the status colors to hold 3:1 on them (tests/test_herdr_config.sh).
 accent = "#0a84ff"            # systemBlue
 panel_bg = "#1e1e1e"
 sidebar_bg = "#232325"
-active_row_bg = "#46464a"        # ~1.7:1 over sidebar_bg, as macOS does for an unfocused row
-selection_bg = "#4a4a52"
+active_row_bg = "#38383e"
+selection_bg = "#3a3a3f"
 surface0 = "#2c2c2e"
 surface1 = "#3a3a3c"
 surface_dim = "#171718"
-overlay0 = "#6e6e73"         # tertiaryLabel
-overlay1 = "#8e8e93"         # secondaryLabel
-text = "#f5f5f7"             # label
-subtext0 = "#98989d"         # secondaryLabel
+overlay0 = "#98989d"         # muted glyphs: 5.8:1 on the content area
+overlay1 = "#b3b3b8"         # secondary chrome text
+text = "#f5f5f7"             # primary label
+subtext0 = "#c7c7cc"         # secondary label
+# The four labels form a ramp (15.3 / 9.9 / 8.0 / 5.8 against panel_bg) where even
+# the muted end clears AA on the row highlights, which the sidebar's branch and
+# agent lines sit on.
 mauve = "#bf5af2"            # systemPurple
 green = "#32d74b"            # systemGreen
 yellow = "#ffd60a"           # systemYellow
