@@ -49,15 +49,10 @@ resume_agents_on_restore = true
 
 [ui]
 agent_panel_sort = "priority"
-# Static glyphs (✓ done, ○ idle, ◐ working, ✗ blocked) instead of colored dots:
-# the row icon carries state by shape, the way the reference panel's tiles do.
-status_indicators = "symbols"
 tab_bar_position = "bottom"         # footer row: metrics live in the tab bar's right side
 tab_bar_right = [
   { type = "command", command = "~/.config/herdr/footer.sh", interval_seconds = 5, timeout_seconds = 2 },
-  { type = "datetime", format = "%a %b %d  %H:%M" },
 ]
-tab_bar_right_separator = "  "       # menu-bar gaps instead of dots
 sidebar_collapsed_mode = "hidden"   # 折叠时零宽 ，而不是留一条 compact 状态栏
 pane_outer_borders = false          # 外框那 1 行 1 列还给你
 # pane_scrollbars = false             # 回收滚动条 那一列
@@ -66,49 +61,29 @@ sidebar_max_width = 22
 # workspace tree
 
 [ui.sidebar.spaces]
-row_gap = 1                         # one blank row between entries, for breathing room
-# Two lines per entry: bold title, then muted detail.
-rows = [
-  ["state_icon", { token = "workspace", bold = true }],
-  [{ token = "branch", fg = "#b3b3b8" }, "git_status"],
-]
+rows = [["state_icon", "workspace"], ["branch", "git_status"]]
 [ui.sidebar.agents]
-row_gap = 1
-# Same shape for agents: name on the title line, "agent · tab" muted below.
-rows = [
-  ["state_icon", { token = "workspace", bold = true }],
-  [{ token = "agent", fg = "#b3b3b8" }, { token = "tab", fg = "#b3b3b8" }],
-]
+rows = [["state_icon", "workspace", "tab"], ["agent"]]
 
 [theme]
 name = "solarized"
 
 auto_switch = false
 [theme.custom]
-# macOS dark system colors. Sidebar sits one step above the content area, as in
-# Finder; active_row_bg is the focused Space/Agent row, selection_bg the
-# Navigate-mode cursor row. Row highlights stay dark enough for the accent and
-# the status colors to hold 3:1 on them (tests/test_herdr_config.sh).
-accent = "#0a84ff"            # systemBlue
-panel_bg = "#1e1e1e"
-sidebar_bg = "#232325"
-active_row_bg = "#38383e"
-selection_bg = "#3a3a3f"
-surface0 = "#2c2c2e"
-surface1 = "#3a3a3c"
-surface_dim = "#171718"
-overlay0 = "#98989d"         # muted glyphs: 5.8:1 on the content area
-overlay1 = "#b3b3b8"         # secondary chrome text
-text = "#f5f5f7"             # primary label
-subtext0 = "#c7c7cc"         # secondary label
-# The four labels form a ramp (15.3 / 9.9 / 8.0 / 5.8 against panel_bg) where even
-# the muted end clears AA on the row highlights, which the sidebar's branch and
-# agent lines sit on.
-mauve = "#bf5af2"            # systemPurple
-green = "#32d74b"            # systemGreen
-yellow = "#ffd60a"           # systemYellow
-red = "#ff453a"              # systemRed
-blue = "#0a84ff"             # systemBlue
-teal = "#64d2ff"             # systemTeal
-peach = "#ff9f0a"            # systemOrange
+accent = "#278bd3"
+panel_bg = "#00141a"
+surface0 = "#002d38"
+surface1 = "#073541"
+surface_dim = "#00141a"
+overlay0 = "#586e74"
+overlay1 = "#647a82"
+text = "#adb8b8"
+subtext0 = "#9fabad"
+mauve = "#6d72c5"
+green = "#859900"
+yellow = "#b28600"
+red = "#dc312e"
+blue = "#278bd3"
+teal = "#2aa298"
+peach = "#ca4c16"
 
