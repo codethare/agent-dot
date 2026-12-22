@@ -1,7 +1,7 @@
-test_map_entries_has_19_unique_paths() {
+test_map_entries_has_22_unique_paths() {
   . "$REPO/bootstrap/lib.sh"
-  assert_eq "19" "$(map_entries | wc -l | tr -d ' ')" "row count"
-  assert_eq "19" "$(map_entries | cut -f2 | sort -u | wc -l | tr -d ' ')" "unique home paths"
+  assert_eq "22" "$(map_entries | wc -l | tr -d ' ')" "row count"
+  assert_eq "22" "$(map_entries | cut -f2 | sort -u | wc -l | tr -d ' ')" "unique home paths"
   assert_eq "2" "$(map_entries | awk -F'\t' '$3=="tree"' | wc -l | tr -d ' ')" "tree entries"
 }
 
@@ -16,6 +16,7 @@ test_host_path_joins_home() {
   assert_eq "/sandbox/.pi/agent/settings.json" "$(host_path .pi/agent/settings.json)" "host_path"
   assert_eq "0755" "$(entry_mode .local/bin/skills-pull)" "exec mode"
   assert_eq "0644" "$(entry_mode .pi/agent/settings.json)" "default mode"
+  assert_eq "0755" "$(entry_mode .local/bin/agent-dot-backup)" "backup exec mode"
 }
 
 test_backup_target_copies_content_and_keeps_original() {

@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily capture and push of agent-dot config
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target

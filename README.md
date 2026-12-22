@@ -79,10 +79,10 @@ for all three (used by the tests); everything else reads `$HOME`.
 - `file` — copied through `bootstrap/sanitize.py`, stored under `bootstrap/files/`.
 - `tree` — copied verbatim (no sanitizing inside a tree).
 
-Currently 18 entries: `~/.pi/agent` (7 files + `themes/`, `extensions/`),
+Currently 22 entries: `~/.pi/agent` (7 files + `themes/`, `extensions/`),
 `~/.config/{herdr,ponytail,rpiv-advisor,openspec,codebase-index}`,
-`~/.config/systemd/user/skills-pull.{service,timer}`, and
-`~/.local/bin/skills-pull`.
+`~/.config/systemd/user/{skills-pull,agent-dot-backup}.{service,timer}`, and
+`~/.local/bin/{skills-pull,agent-dot-backup}`.
 
 Not tracked: session history, package trees, caches, working notes, and every
 secret value.
@@ -114,7 +114,7 @@ What it does:
 bash bootstrap/verify.sh                # what drifted since the last capture
 bash bootstrap/capture.sh               # rewrite bootstrap/files + manifests
 bash bootstrap/capture.sh --commit      # local commit, bootstrap/ only
-git push                                # your call, nothing pushes on its own
+git push                                # manual path; the timer pushes on a schedule
 ```
 
 - Each capture is a full snapshot of the mapped paths, not a delta; the delta
@@ -154,7 +154,7 @@ Checks, one line per difference:
 - `missing package:` and `unmanaged package:` against `pi-packages.json`
   (`pi list` is the machine side)
 - `skills repo remote differs:` against `skills-repos.txt`
-- `drift: timer not enabled` when `skills-pull.timer` is not enabled
+- `drift: timer not enabled: <timer>` when `skills-pull.timer` or `agent-dot-backup.timer` is not enabled
 - tool versions for `pi bun mise herdr`, `missing tool:` when absent
 
 Run it after `install.sh`, and any time you want to know whether the machine
@@ -178,10 +178,10 @@ Steps, in order, selectable with `--only`:
 | `packages` | `sudo pacman -S --needed - < manifests/pacman.txt` |
 | `mise` | `mise use -g` each line of `manifests/mise-tools.txt` |
 | `bunglobals` | `bun add -g` each line of `manifests/bun-globals.txt` |
-| `pifiles` | copies every mapped path, mode 0644 except `skills-pull` (0755) |
+| `pifiles` | copies every mapped path; executable mapped scripts are 0755, the rest 0644 |
 | `pipackages` | `pi update --extensions`, installs anything missing from the manifest, re-copies tracked `settings.json` to restore extension filters, retries once |
 | `skills` | git-clones each missing repo from `skills-repos.txt` into `~/skills/<name>` |
-| `timer` | `systemctl --user daemon-reload`, `enable --now skills-pull.timer` |
+| `timer` | `systemctl --user daemon-reload`, `enable --now skills-pull.timer` and `agent-dot-backup.timer` |
 | `report` | prints `secrets.checklist.md`, package/skills gaps, tool versions |
 
 Safety behavior:
@@ -211,6 +211,21 @@ systemctl --user start skills-pull.service
 journalctl --user -u skills-pull.service
 ```
 
+### agent-dot-backup
+
+`~/.local/bin/agent-dot-backup` pulls the repo `--ff-only`, runs
+`bootstrap/capture.sh --commit` (leak scan included), then `git push`. It
+finds the checkout at `~/dot/agent-dot` or `~/.dot/agent-dot`, or uses
+`AGENT_DOT_REPO`. `agent-dot-backup.timer` runs it daily and catches up a
+missed run after boot. The job needs an upstream branch and non-interactive
+git push credentials.
+
+```bash
+systemctl --user list-timers agent-dot-backup.timer
+systemctl --user start agent-dot-backup.service
+journalctl --user -u agent-dot-backup.service
+```
+
 ### Adding a tracked path
 
 1. Add a row to `map_entries` in `bootstrap/lib.sh`; if the file is executable,
@@ -229,9 +244,9 @@ bash tests/run.sh
 Sourced from `tests/test_*.sh` against a sandbox home under `$TMP`, with fake
 `pi` and `systemctl` on `PATH`. Covers sanitize rules and hash stability,
 capture skipping symlinks and refusing staged noise, install step selection /
-backup / symlink refusal / dry-run, and every verify drift line. No network, no
-real home, no packages — but also no coverage of a real `pacman`, `mise`, or
-`pi install`.
+backup / symlink refusal / dry-run, backup script commit/push/leak-abort, and
+every verify drift line. No network, no real home, no packages — but also no
+coverage of a real `pacman`, `mise`, or `pi install`.
 
 ## Prerequisites
 

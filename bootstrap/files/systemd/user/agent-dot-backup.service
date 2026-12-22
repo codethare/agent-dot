@@ -1,0 +1,6 @@
+[Unit]
+Description=Capture and push agent-dot config backup
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/agent-dot-backup

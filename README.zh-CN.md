@@ -79,10 +79,10 @@ XDG 配置。三个脚本负责进出；被跟踪的路径只在 `bootstrap/lib.
 - `file` — 经 `bootstrap/sanitize.py` 处理后存到 `bootstrap/files/`。
 - `tree` — 原样复制，树内不做 sanitize。
 
-当前 18 条：`~/.pi/agent`（7 个文件 + `themes/`、`extensions/`）、
+当前 22 条：`~/.pi/agent`（7 个文件 + `themes/`、`extensions/`）、
 `~/.config/{herdr,ponytail,rpiv-advisor,openspec,codebase-index}`、
-`~/.config/systemd/user/skills-pull.{service,timer}`，以及
-`~/.local/bin/skills-pull`。
+`~/.config/systemd/user/{skills-pull,agent-dot-backup}.{service,timer}`，以及
+`~/.local/bin/{skills-pull,agent-dot-backup}`。
 
 不跟踪：会话历史、包目录、缓存、工作笔记，以及任何密钥值。
 
@@ -111,7 +111,7 @@ bash bootstrap/capture.sh --commit   # 同上，然后只提交 bootstrap/
 bash bootstrap/verify.sh                # 上次捕获后漂移了什么
 bash bootstrap/capture.sh               # 重写 bootstrap/files 与清单
 bash bootstrap/capture.sh --commit      # 本地提交，仅 bootstrap/
-git push                                # 由你决定，脚本从不推送
+git push                                # 手动流程由你决定；定时任务按计划推送
 ```
 
 - 每次 capture 都是被跟踪路径的完整快照，不是增量；增量就是 `git diff bootstrap`。
@@ -147,7 +147,7 @@ bash bootstrap/verify.sh   # exit 0 = 一致，exit 1 = 列出漂移
 - 对照 `pi-packages.json` 的 `missing package:` 与 `unmanaged package:`
   （机器一侧读 `pi list`）
 - 对照 `skills-repos.txt` 的 `skills repo remote differs:`
-- 未启用 `skills-pull.timer` 时的 `drift: timer not enabled`
+- 未启用 `skills-pull.timer` 或 `agent-dot-backup.timer` 时的 `drift: timer not enabled: <timer>`
 - `pi bun mise herdr` 的版本，缺失时报 `missing tool:`
 
 `install.sh` 之后跑一次；之后想知道机器是否仍与仓库一致，随时再跑。
@@ -170,10 +170,10 @@ bash bootstrap/verify.sh
 | `packages` | `sudo pacman -S --needed - < manifests/pacman.txt` |
 | `mise` | 对 `manifests/mise-tools.txt` 每行执行 `mise use -g` |
 | `bunglobals` | 对 `manifests/bun-globals.txt` 每行执行 `bun add -g` |
-| `pifiles` | 复制每个被跟踪路径，权限 0644，仅 `skills-pull` 为 0755 |
+| `pifiles` | 复制每个被跟踪路径；可执行的映射脚本为 0755，其余为 0644 |
 | `pipackages` | `pi update --extensions`，补装清单里缺的包，重拷受跟踪的 `settings.json` 恢复扩展过滤器，再重试一次 |
 | `skills` | 按 `skills-repos.txt` 把缺失的仓库 clone 到 `~/skills/<name>` |
-| `timer` | `systemctl --user daemon-reload`、`enable --now skills-pull.timer` |
+| `timer` | `systemctl --user daemon-reload`、`enable --now skills-pull.timer` 与 `agent-dot-backup.timer` |
 | `report` | 打印 `secrets.checklist.md`、缺失的包/技能仓库、工具版本 |
 
 安全行为：
@@ -200,6 +200,20 @@ systemctl --user start skills-pull.service
 journalctl --user -u skills-pull.service
 ```
 
+### agent-dot-backup
+
+`~/.local/bin/agent-dot-backup` 先 `git pull --ff-only`，再执行
+`bootstrap/capture.sh --commit`（包含 leak 扫描），最后 `git push`。仓库路径依次
+查找 `~/dot/agent-dot`、`~/.dot/agent-dot`，也可用 `AGENT_DOT_REPO` 指定。
+`agent-dot-backup.timer` 每天运行一次，`Persistent=true` 会补上停机期间错过的
+那次。任务需要配置上游分支，以及非交互可用的 git push 凭据。
+
+```bash
+systemctl --user list-timers agent-dot-backup.timer
+systemctl --user start agent-dot-backup.service
+journalctl --user -u agent-dot-backup.service
+```
+
 ### 新增一条被跟踪路径
 
 1. 在 `bootstrap/lib.sh` 的 `map_entries` 加一行；文件可执行的话，同时教会
@@ -216,9 +230,9 @@ bash tests/run.sh
 
 由 `tests/test_*.sh` 组成，跑在 `$TMP` 下的沙箱 home 里，`PATH` 上是假的
 `pi` 与 `systemctl`。覆盖 sanitize 规则与哈希稳定性、capture 跳过符号链接与
-拒绝暂存噪音、install 的步骤选择/备份/拒绝符号链接/dry-run，以及 verify 的
-每条漂移输出。不联网、不碰真实 home、不装包 —— 也因此没有覆盖真实的
-`pacman`、`mise` 或 `pi install`。
+拒绝暂存噪音、install 的步骤选择/备份/拒绝符号链接/dry-run、备份脚本的
+commit/push/leak 中止，以及 verify 的每条漂移输出。不联网、不碰真实 home、
+不装包 —— 也因此没有覆盖真实的 `pacman`、`mise` 或 `pi install`。
 
 ## 前置依赖
 

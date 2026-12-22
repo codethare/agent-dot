@@ -70,7 +70,8 @@ test_verify_reports_disabled_timer() {
   run_capture >/dev/null 2>&1
   out=$(FAKE_TIMER_DISABLED=1 bash -c "cd '$FIX/repo' && AGENT_BOOTSTRAP_HOME='$FIX/home' PATH='$FIX/bin:$PATH' FAKE_PI_INSTALLED='$FIX/pi-installed.txt' FAKE_TIMER_DISABLED=1 bash bootstrap/verify.sh" 2>&1); rc=$?
   assert_eq "1" "$rc" "drift exit"
-  assert_contains "$out" "drift: timer not enabled"
+  assert_contains "$out" "drift: timer not enabled: skills-pull.timer"
+  assert_contains "$out" "drift: timer not enabled: agent-dot-backup.timer"
 }
 
 test_verify_reports_missing_tool() {

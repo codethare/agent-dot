@@ -32,19 +32,22 @@ map_entries() {
     "xdg/rpiv-advisor/advisor.json"    ".config/rpiv-advisor/advisor.json"       "file" \
     "xdg/openspec/config.json"         ".config/openspec/config.json"            "file" \
     "xdg/codebase-index/config.json"   ".config/codebase-index/config.json"      "file" \
-    "systemd/user/skills-pull.service" ".config/systemd/user/skills-pull.service" "file" \
-    "systemd/user/skills-pull.timer"   ".config/systemd/user/skills-pull.timer"   "file" \
-    "bin/skills-pull"                  ".local/bin/skills-pull"                  "file"
+    "systemd/user/skills-pull.service"     ".config/systemd/user/skills-pull.service"     "file" \
+    "systemd/user/skills-pull.timer"       ".config/systemd/user/skills-pull.timer"       "file" \
+    "systemd/user/agent-dot-backup.service" ".config/systemd/user/agent-dot-backup.service" "file" \
+    "systemd/user/agent-dot-backup.timer"  ".config/systemd/user/agent-dot-backup.timer"  "file" \
+    "bin/skills-pull"                      ".local/bin/skills-pull"                      "file" \
+    "bin/agent-dot-backup"                 ".local/bin/agent-dot-backup"                 "file"
 }
 
 repo_path() { printf '%s/%s\n' "$FILES_DIR" "$1"; }
 host_path() { printf '%s/%s\n' "$HOST_HOME" "$1"; }
 
-# File mode applied on restore; only the skills-pull script and the herdr
-# footer command (run by the server every few seconds) are executable.
+# File mode applied on restore; the scripts under bin/ and the herdr footer
+# command (run by the server every few seconds) are executable.
 entry_mode() {
   case $1 in
-    .local/bin/skills-pull | .config/herdr/footer.sh) echo 0755 ;;
+    .local/bin/skills-pull | .local/bin/agent-dot-backup | .config/herdr/footer.sh) echo 0755 ;;
     *) echo 0644 ;;
   esac
 }

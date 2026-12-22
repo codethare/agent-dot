@@ -178,11 +178,12 @@ step_skills() {
 
 step_timer() {
   if ! command -v systemctl >/dev/null 2>&1; then
-    warn "systemctl not found; skipping the skills-pull timer"
+    warn "systemctl not found; skipping the timers"
     return 0
   fi
   run systemctl --user daemon-reload
   run systemctl --user enable --now skills-pull.timer
+  run systemctl --user enable --now agent-dot-backup.timer
 }
 
 step_report() {

@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Capture the tracked agent config and publish the snapshot.
+# Run by agent-dot-backup.timer; AGENT_DOT_REPO overrides repo discovery.
+set -euo pipefail
+
+repo=${AGENT_DOT_REPO:-}
+if [ -z "$repo" ]; then
+  for candidate in "$HOME/dot/agent-dot" "$HOME/.dot/agent-dot"; do
+    if [ -d "$candidate/.git" ]; then
+      repo=$candidate
+      break
+    fi
+  done
+fi
+if [ -z "$repo" ]; then
+  echo "agent-dot-backup: repository not found; set AGENT_DOT_REPO" >&2
+  exit 1
+fi
+if [ ! -d "$repo/.git" ]; then
+  echo "agent-dot-backup: not a git repository: $repo" >&2
+  exit 1
+fi
+
+cd "$repo"
+if ! git rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; then
+  echo "agent-dot-backup: no upstream branch configured in $repo" >&2
+  exit 1
+fi
+
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/agent-dot-backup.lock"
+flock -n 9 || { echo "agent-dot-backup: another run is active" >&2; exit 0; }
+
+git pull --ff-only --quiet
+bash bootstrap/capture.sh --commit
+git push --quiet

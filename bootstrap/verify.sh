@@ -86,8 +86,10 @@ if [ -f "$MANIFESTS_DIR/skills-repos.txt" ]; then
 fi
 
 if command -v systemctl >/dev/null 2>&1; then
-  systemctl --user is-enabled skills-pull.timer >/dev/null 2>&1 ||
-    note "drift: timer not enabled"
+  for timer in skills-pull.timer agent-dot-backup.timer; do
+    systemctl --user is-enabled "$timer" >/dev/null 2>&1 ||
+      note "drift: timer not enabled: $timer"
+  done
 else
   warn "systemctl not found; skipping the timer check"
 fi

@@ -106,6 +106,12 @@ test_install_chmods_skills_pull() {
   assert_eq "755" "$(stat -c %a "$FIX/home/.local/bin/skills-pull")" "exec bit"
 }
 
+test_install_chmods_agent_dot_backup() {
+  prepare_install
+  run_install --only pifiles >/dev/null 2>&1
+  assert_eq "755" "$(stat -c %a "$FIX/home/.local/bin/agent-dot-backup")" "exec bit"
+}
+
 test_install_pipackages_falls_back_and_keeps_filters() {
   prepare_install
   run_install --only pipackages >/dev/null 2>&1
@@ -139,7 +145,9 @@ test_install_skips_existing_skills_dir() {
 test_install_enables_timer() {
   prepare_install
   run_install --only timer >/dev/null 2>&1
-  assert_contains "$(cat "$FIX/log")" "systemctl --user enable --now skills-pull.timer"
+  log=$(cat "$FIX/log")
+  assert_contains "$log" "systemctl --user enable --now skills-pull.timer"
+  assert_contains "$log" "systemctl --user enable --now agent-dot-backup.timer"
 }
 
 test_install_refuses_root() {
