@@ -1,7 +1,35 @@
 #!/usr/bin/env bash
 # Capture the tracked agent config and publish the snapshot.
 # Run by agent-dot-backup.timer; AGENT_DOT_REPO overrides repo discovery.
+# Failures alert the ntfy topic in $NTFY_TOPIC ($NTFY_SERVER, default
+# https://ntfy.sh); with the topic unset the alert is skipped.
 set -euo pipefail
+
+_notified=0
+
+notify() { # notify <title> <body>
+  [ -n "${NTFY_TOPIC:-}" ] || return 0
+  command -v curl >/dev/null 2>&1 || return 0
+  local srv=${NTFY_SERVER:-https://ntfy.sh}
+  srv=${srv%/}
+  curl -fsS --max-time 15 -H "Title: $1" -d "$2" "$srv/$NTFY_TOPIC" >/dev/null 2>&1 || true
+}
+
+fail() { # fail <message> [exit_code]
+  local code=${2:-1}
+  echo "agent-dot-backup: $1" >&2
+  notify "agent-dot backup failed" "$1"
+  _notified=1
+  exit "$code"
+}
+
+on_exit() {
+  local rc=$?
+  if [ "$rc" -ne 0 ] && [ "$_notified" -eq 0 ]; then
+    notify "agent-dot backup failed" "agent-dot-backup exited with status $rc"
+  fi
+}
+trap on_exit EXIT
 
 is_checkout() {
   [ -f "$1/bootstrap/capture.sh" ] &&
@@ -18,26 +46,21 @@ if [ -z "$repo" ]; then
   done
 fi
 if [ -z "$repo" ]; then
-  echo "agent-dot-backup: repository not found; set AGENT_DOT_REPO" >&2
-  exit 1
+  fail "repository not found; set AGENT_DOT_REPO"
 fi
 if ! is_checkout "$repo"; then
-  echo "agent-dot-backup: not a git worktree with bootstrap/: $repo" >&2
-  exit 1
+  fail "not a git worktree with bootstrap/: $repo"
 fi
 
 cd "$repo"
 if ! git rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; then
-  echo "agent-dot-backup: no upstream branch configured in $repo" >&2
-  exit 1
+  fail "no upstream branch configured in $repo"
 fi
 if ! git config user.name >/dev/null 2>&1 || ! git config user.email >/dev/null 2>&1; then
-  echo "agent-dot-backup: git user.name and user.email must be configured" >&2
-  exit 1
+  fail "git user.name and user.email must be configured"
 fi
 if ! command -v flock >/dev/null 2>&1; then
-  echo "agent-dot-backup: flock not found" >&2
-  exit 1
+  fail "flock not found"
 fi
 
 lock="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/agent-dot-backup-$UID.lock"
@@ -49,8 +72,7 @@ if [ "$rc" -ne 0 ]; then
     echo "agent-dot-backup: another run is active" >&2
     exit 0
   fi
-  echo "agent-dot-backup: cannot lock $lock" >&2
-  exit "$rc"
+  fail "cannot lock $lock" "$rc"
 fi
 
 git pull --ff-only --quiet

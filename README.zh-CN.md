@@ -211,6 +211,8 @@ journalctl --user -u skills-pull.service
 `agent-dot-backup.timer` 每天运行一次，`Persistent=true` 会补上停机期间错过的
 那次。任务需要上游分支、git 的 `user.name`/`user.email`，以及非交互可用的 git
 push 凭据；`install.sh --only timer` 在身份未配置前不会启用它。
+失败时向 `$NTFY_TOPIC`（`$NTFY_SERVER`，默认 `https://ntfy.sh`）发送 ntfy
+告警；leak 扫描失败时告警不包含命中的密钥；未设 `NTFY_TOPIC` 时跳过告警。
 
 ```bash
 systemctl --user list-timers agent-dot-backup.timer

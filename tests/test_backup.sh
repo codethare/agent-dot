@@ -17,6 +17,8 @@ run_backup() {
     XDG_RUNTIME_DIR="$FIX/run" \
     PATH="$FIX/bin:$PATH" \
     FAKE_PI_INSTALLED="$FIX/pi-installed.txt" \
+    NTFY_TOPIC="${NTFY_TOPIC-}" \
+    NTFY_SERVER="${NTFY_SERVER-}" \
     GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t \
     GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t \
     bash "$REPO/bootstrap/files/bin/agent-dot-backup" "$@" )
@@ -102,4 +104,70 @@ test_backup_propagates_lock_error() {
   out=$(run_backup 2>&1); rc=$?
   assert_eq "2" "$rc" "lock error propagated"
   assert_contains "$out" "cannot lock"
+}
+
+stub_curl() {
+  local rc=${1:-0}
+  cat > "$FIX/bin/curl" <<EOF
+#!/bin/sh
+printf '%s\n' "\$*" >> "$FIX/ntfy.log"
+exit $rc
+EOF
+  chmod +x "$FIX/bin/curl"
+}
+
+alert_count() {
+  if [ -f "$FIX/ntfy.log" ]; then
+    wc -l < "$FIX/ntfy.log" | tr -d ' '
+  else
+    echo 0
+  fi
+}
+
+test_backup_alerts_ntfy_on_failure() {
+  setup_backup_fixture
+  stub_curl
+  git -C "$FIX/repo" branch --unset-upstream
+  out=$(NTFY_TOPIC=testtopic NTFY_SERVER=http://ntfy.test run_backup 2>&1); rc=$?
+  assert_eq "1" "$rc" "missing upstream fails"
+  assert_eq "1" "$(alert_count)" "one alert sent"
+  log=$(cat "$FIX/ntfy.log")
+  assert_contains "$log" "http://ntfy.test/testtopic" "alert posts to topic URL"
+  assert_contains "$log" "Title: agent-dot backup failed" "alert title"
+  assert_contains "$log" "no upstream branch configured" "alert body"
+}
+
+test_backup_success_sends_no_alert() {
+  setup_backup_fixture
+  stub_curl
+  out=$(NTFY_TOPIC=testtopic NTFY_SERVER=http://ntfy.test run_backup 2>&1); rc=$?
+  assert_eq "0" "$rc" "backup succeeds"
+  assert_eq "0" "$(alert_count)" "no alert on success"
+}
+
+test_backup_skips_alert_without_topic() {
+  setup_backup_fixture
+  stub_curl
+  git -C "$FIX/repo" branch --unset-upstream
+  out=$(NTFY_TOPIC= NTFY_SERVER=http://ntfy.test run_backup 2>&1); rc=$?
+  assert_eq "1" "$rc" "missing upstream fails"
+  assert_eq "0" "$(alert_count)" "no alert without topic"
+}
+
+test_backup_alert_hides_leak_match() {
+  setup_backup_fixture
+  stub_curl
+  printf 'token ghp_%s\n' "0123456789012345678901234567890123" > "$FIX/home/.pi/agent/AGENTS.md"
+  out=$(NTFY_TOPIC=testtopic NTFY_SERVER=http://ntfy.test run_backup 2>&1); rc=$?
+  assert_eq "1" "$rc" "leak is fatal"
+  assert_eq "1" "$(alert_count)" "one alert sent"
+  assert_not_contains "$(cat "$FIX/ntfy.log")" "ghp_0123456789012345678901234567890123" "alert hides matched token"
+}
+
+test_backup_alert_curl_failure_keeps_exit() {
+  setup_backup_fixture
+  stub_curl 22
+  git -C "$FIX/repo" branch --unset-upstream
+  out=$(NTFY_TOPIC=testtopic NTFY_SERVER=http://ntfy.test run_backup 2>&1); rc=$?
+  assert_eq "1" "$rc" "curl failure does not mask original failure"
 }

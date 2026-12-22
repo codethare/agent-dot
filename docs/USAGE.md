@@ -166,6 +166,9 @@ finds the checkout at `~/dot/agent-dot` or `~/.dot/agent-dot`, or uses
 boot. The job needs an upstream branch, git `user.name`/`user.email`, and
 non-interactive git push credentials; `install.sh --only timer` skips
 enabling it until the identity is configured.
+Failures alert the ntfy topic in `$NTFY_TOPIC` (`$NTFY_SERVER`, default
+`https://ntfy.sh`) without including the matched secret when the leak scan
+fails; with `NTFY_TOPIC` unset the alert is skipped.
 
 ```bash
 systemctl --user list-timers agent-dot-backup.timer
