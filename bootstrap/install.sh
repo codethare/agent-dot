@@ -48,6 +48,7 @@ done
 step_preflight() {
   require git
   require python3
+  require flock
   [ "$(id -u)" -ne 0 ] || die "do not run as root"
   if ! grep -q '^ID=arch' "${OS_RELEASE_FILE:-/etc/os-release}" 2>/dev/null; then
     warn "this is not Arch Linux; the packages step may not apply"
@@ -183,7 +184,13 @@ step_timer() {
   fi
   run systemctl --user daemon-reload
   run systemctl --user enable --now skills-pull.timer
-  run systemctl --user enable --now agent-dot-backup.timer
+  if command -v git >/dev/null 2>&1 &&
+    git -C "$REPO_ROOT" config user.name >/dev/null 2>&1 &&
+    git -C "$REPO_ROOT" config user.email >/dev/null 2>&1; then
+    run systemctl --user enable --now agent-dot-backup.timer
+  else
+    warn "git user.name/user.email not set; not enabling agent-dot-backup.timer"
+  fi
 }
 
 step_report() {

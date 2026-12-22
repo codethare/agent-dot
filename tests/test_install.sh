@@ -150,6 +150,18 @@ test_install_enables_timer() {
   assert_contains "$log" "systemctl --user enable --now agent-dot-backup.timer"
 }
 
+test_install_skips_backup_timer_without_git_identity() {
+  prepare_install
+  git -C "$FIX/repo" config --unset user.name
+  git -C "$FIX/repo" config --unset user.email
+  out=$(GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null run_install --only timer 2>&1); rc=$?
+  log=$(cat "$FIX/log")
+  assert_eq "0" "$rc" "install continues"
+  assert_contains "$out" "not enabling agent-dot-backup.timer"
+  assert_contains "$log" "systemctl --user enable --now skills-pull.timer"
+  assert_not_contains "$log" "enable --now agent-dot-backup.timer"
+}
+
 test_install_refuses_root() {
   prepare_install
   out=$(FAKE_ROOT=1 run_install --only preflight 2>&1); rc=$?

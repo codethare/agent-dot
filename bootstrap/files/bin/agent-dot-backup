@@ -3,10 +3,15 @@
 # Run by agent-dot-backup.timer; AGENT_DOT_REPO overrides repo discovery.
 set -euo pipefail
 
+is_checkout() {
+  [ -f "$1/bootstrap/capture.sh" ] &&
+    [ "$(git -C "$1" rev-parse --is-inside-work-tree 2>/dev/null)" = true ]
+}
+
 repo=${AGENT_DOT_REPO:-}
 if [ -z "$repo" ]; then
   for candidate in "$HOME/dot/agent-dot" "$HOME/.dot/agent-dot"; do
-    if [ -d "$candidate/.git" ]; then
+    if is_checkout "$candidate"; then
       repo=$candidate
       break
     fi
@@ -16,8 +21,8 @@ if [ -z "$repo" ]; then
   echo "agent-dot-backup: repository not found; set AGENT_DOT_REPO" >&2
   exit 1
 fi
-if [ ! -d "$repo/.git" ]; then
-  echo "agent-dot-backup: not a git repository: $repo" >&2
+if ! is_checkout "$repo"; then
+  echo "agent-dot-backup: not a git worktree with bootstrap/: $repo" >&2
   exit 1
 fi
 
@@ -26,9 +31,27 @@ if ! git rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; the
   echo "agent-dot-backup: no upstream branch configured in $repo" >&2
   exit 1
 fi
+if ! git config user.name >/dev/null 2>&1 || ! git config user.email >/dev/null 2>&1; then
+  echo "agent-dot-backup: git user.name and user.email must be configured" >&2
+  exit 1
+fi
+if ! command -v flock >/dev/null 2>&1; then
+  echo "agent-dot-backup: flock not found" >&2
+  exit 1
+fi
 
-exec 9>"${XDG_RUNTIME_DIR:-/tmp}/agent-dot-backup.lock"
-flock -n 9 || { echo "agent-dot-backup: another run is active" >&2; exit 0; }
+lock="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/agent-dot-backup-$UID.lock"
+exec 9>"$lock"
+rc=0
+flock -n 9 || rc=$?
+if [ "$rc" -ne 0 ]; then
+  if [ "$rc" -eq 1 ]; then
+    echo "agent-dot-backup: another run is active" >&2
+    exit 0
+  fi
+  echo "agent-dot-backup: cannot lock $lock" >&2
+  exit "$rc"
+fi
 
 git pull --ff-only --quiet
 bash bootstrap/capture.sh --commit

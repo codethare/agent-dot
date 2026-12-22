@@ -13,6 +13,8 @@ make_fixture() {
     "$FIX/repo/bootstrap/manifests/pi-packages.json" \
     "$FIX/repo/bootstrap/manifests/skills-repos.txt"
   git init -q "$FIX/repo"
+  git -C "$FIX/repo" config user.name t
+  git -C "$FIX/repo" config user.email t@t
   git -C "$FIX/repo" add bootstrap
   git -C "$FIX/repo" -c user.email=t@t -c user.name=t commit -q -m init
   printf '{"packages":["npm:a",{"source":"npm:b","extensions":["-index.ts"]}],"lastChangelogVersion":"9"}' > "$FIX/home/.pi/agent/settings.json"

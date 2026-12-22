@@ -147,6 +147,7 @@ bash bootstrap/verify.sh   # exit 0 = 一致，exit 1 = 列出漂移
 - 对照 `pi-packages.json` 的 `missing package:` 与 `unmanaged package:`
   （机器一侧读 `pi list`）
 - 对照 `skills-repos.txt` 的 `skills repo remote differs:`
+- `skills-repos.txt` 中仓库缺失时的 `missing skills repo:`
 - 未启用 `skills-pull.timer` 或 `agent-dot-backup.timer` 时的 `drift: timer not enabled: <timer>`
 - `pi bun mise herdr` 的版本，缺失时报 `missing tool:`
 
@@ -166,14 +167,14 @@ bash bootstrap/verify.sh
 
 | 步骤 | 作用 |
 | --- | --- |
-| `preflight` | 需要 `git`、`python3`；拒绝 root；非 Arch 或 npm registry 不可达时警告 |
+| `preflight` | 需要 `git`、`python3`、`flock`；拒绝 root；非 Arch 或 npm registry 不可达时警告 |
 | `packages` | `sudo pacman -S --needed - < manifests/pacman.txt` |
 | `mise` | 对 `manifests/mise-tools.txt` 每行执行 `mise use -g` |
 | `bunglobals` | 对 `manifests/bun-globals.txt` 每行执行 `bun add -g` |
-| `pifiles` | 复制每个被跟踪路径；可执行的映射脚本为 0755，其余为 0644 |
+| `pifiles` | 复制每个被跟踪路径；可执行的映射脚本为 0755，其余普通映射文件为 0644 |
 | `pipackages` | `pi update --extensions`，补装清单里缺的包，重拷受跟踪的 `settings.json` 恢复扩展过滤器，再重试一次 |
 | `skills` | 按 `skills-repos.txt` 把缺失的仓库 clone 到 `~/skills/<name>` |
-| `timer` | `systemctl --user daemon-reload`、`enable --now skills-pull.timer` 与 `agent-dot-backup.timer` |
+| `timer` | `systemctl --user daemon-reload`，启用两个 timer；git 身份未配置时跳过 `agent-dot-backup.timer` |
 | `report` | 打印 `secrets.checklist.md`、缺失的包/技能仓库、工具版本 |
 
 安全行为：
@@ -204,9 +205,12 @@ journalctl --user -u skills-pull.service
 
 `~/.local/bin/agent-dot-backup` 先 `git pull --ff-only`，再执行
 `bootstrap/capture.sh --commit`（包含 leak 扫描），最后 `git push`。仓库路径依次
-查找 `~/dot/agent-dot`、`~/.dot/agent-dot`，也可用 `AGENT_DOT_REPO` 指定。
+查找 `~/dot/agent-dot`、`~/.dot/agent-dot`，也可用 `AGENT_DOT_REPO` 指定；自定
+义路径时用 `systemctl --user edit agent-dot-backup.service`，在 `[Service]` 下写
+`Environment=AGENT_DOT_REPO=/path/to/agent-dot`。
 `agent-dot-backup.timer` 每天运行一次，`Persistent=true` 会补上停机期间错过的
-那次。任务需要配置上游分支，以及非交互可用的 git push 凭据。
+那次。任务需要上游分支、git 的 `user.name`/`user.email`，以及非交互可用的 git
+push 凭据；`install.sh --only timer` 在身份未配置前不会启用它。
 
 ```bash
 systemctl --user list-timers agent-dot-backup.timer
@@ -231,8 +235,9 @@ bash tests/run.sh
 由 `tests/test_*.sh` 组成，跑在 `$TMP` 下的沙箱 home 里，`PATH` 上是假的
 `pi` 与 `systemctl`。覆盖 sanitize 规则与哈希稳定性、capture 跳过符号链接与
 拒绝暂存噪音、install 的步骤选择/备份/拒绝符号链接/dry-run、备份脚本的
-commit/push/leak 中止，以及 verify 的每条漂移输出。不联网、不碰真实 home、
-不装包 —— 也因此没有覆盖真实的 `pacman`、`mise` 或 `pi install`。
+commit/push/leak 中止，以及 verify 的漂移检查。不碰真实 home、不装包；唯一的
+联网点是 preflight 在存在 `curl` 时对 npm registry 的探测 —— 也因此没有覆盖真实
+的 `pacman`、`mise` 或 `pi install`。
 
 ## 前置依赖
 

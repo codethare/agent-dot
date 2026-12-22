@@ -12,7 +12,7 @@ setup_backup_fixture() {
 }
 
 run_backup() {
-  ( AGENT_DOT_REPO="$FIX/repo" \
+  ( AGENT_DOT_REPO="${AGENT_DOT_REPO:-$FIX/repo}" \
     AGENT_BOOTSTRAP_HOME="$FIX/home" \
     XDG_RUNTIME_DIR="$FIX/run" \
     PATH="$FIX/bin:$PATH" \
@@ -61,4 +61,45 @@ test_backup_aborts_before_push_on_leak() {
   assert_eq "1" "$rc" "leak is fatal"
   assert_contains "$out" "leak scan:"
   assert_eq "$remote_before" "$(git --git-dir="$FIX/remote.git" rev-parse HEAD)" "nothing pushed"
+}
+
+test_backup_requires_git_identity() {
+  setup_backup_fixture
+  git -C "$FIX/repo" config --unset user.name
+  git -C "$FIX/repo" config --unset user.email
+  out=$(GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null run_backup 2>&1); rc=$?
+  assert_eq "1" "$rc" "missing identity fails"
+  assert_contains "$out" "git user.name and user.email must be configured"
+}
+
+test_backup_accepts_linked_worktree() {
+  make_fixture
+  populate_home_from_map
+  make_fake_tools
+  mkdir -p "$FIX/run"
+  git -C "$FIX/repo" worktree add -q --detach "$FIX/wt"
+  out=$(AGENT_DOT_REPO="$FIX/wt" run_backup 2>&1); rc=$?
+  assert_eq "1" "$rc" "worktree needs upstream"
+  assert_contains "$out" "no upstream branch"
+  assert_not_contains "$out" "not a git repository"
+}
+
+test_backup_treats_lock_contention_as_skip() {
+  setup_backup_fixture
+  printf '#!/bin/sh\nexit 1\n' > "$FIX/bin/flock"
+  chmod +x "$FIX/bin/flock"
+  before=$(git -C "$FIX/repo" rev-parse HEAD)
+  out=$(run_backup 2>&1); rc=$?
+  assert_eq "0" "$rc" "contention exits 0"
+  assert_contains "$out" "another run is active"
+  assert_eq "$before" "$(git -C "$FIX/repo" rev-parse HEAD)" "no work on contention"
+}
+
+test_backup_propagates_lock_error() {
+  setup_backup_fixture
+  printf '#!/bin/sh\nexit 2\n' > "$FIX/bin/flock"
+  chmod +x "$FIX/bin/flock"
+  out=$(run_backup 2>&1); rc=$?
+  assert_eq "2" "$rc" "lock error propagated"
+  assert_contains "$out" "cannot lock"
 }
