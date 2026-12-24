@@ -1,7 +1,7 @@
 /**
  * Ghost suggestion — after each answer, the message you are most likely to send next waits in the
  * input box in grey. Tab (or →) puts it in the box so you can edit it; Enter in an empty box sends
- * it as is; Ctrl+Shift+T opens the whole suggestion in an editor and sends what you confirm.
+ * it as is; Ctrl+Shift+M opens the whole suggestion in an editor and sends what you confirm.
  * Typing hides it, and the next answer brings a new one.
  *
  * Which model writes the suggestion: ~/.pi/agent/next-suggestion.json, {"provider": "...", "model": "..."}
@@ -273,7 +273,7 @@ export default function (pi: ExtensionAPI) {
 		}
 	};
 
-	pi.registerShortcut(Key.ctrlShift("t"), {
+	pi.registerShortcut(Key.ctrlShift("m"), {
 		description: "Show the next-message suggestion",
 		handler: async (ctx) => {
 			if (!active || ghost.text.length === 0) {

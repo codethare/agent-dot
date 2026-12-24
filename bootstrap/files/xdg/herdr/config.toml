@@ -45,7 +45,7 @@ pane_history = true  # disabled: causes ~40% idle CPU with many panes
 allow_nested = false
 
 [session]
-resume_agents_on_restore = true
+# resume_agents_on_restore = true
 
 [ui]
 agent_panel_sort = "priority"
@@ -53,12 +53,14 @@ tab_bar_position = "bottom"         # footer row: metrics live in the tab bar's 
 tab_bar_right = [
   { type = "command", command = "~/.config/herdr/footer.sh", interval_seconds = 5, timeout_seconds = 2 },
 ]
-sidebar_collapsed_mode = "hidden"   # 折叠时零宽 ，而不是留一条 compact 状态栏
-pane_outer_borders = false          # 外框那 1 行 1 列还给你
+# sidebar_collapsed_mode = "hidden"   # 折叠时零宽 ，而不是留一条 compact 状态栏
 # pane_scrollbars = false             # 回收滚动条 那一列
 sidebar_width = 18
 sidebar_max_width = 22
-# workspace tree
+pane_borders = "auto"        # auto | always | off(旧布尔
+pane_outer_borders = false   # 你现在关掉了，外框那 1 行 1
+pane_gaps = true             # 让相邻 pane 不共用分割线
+show_agent_labels_on_pane_borders = false
 
 [ui.sidebar.spaces]
 rows = [["state_icon", "workspace"], ["branch", "git_status"]]

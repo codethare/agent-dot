@@ -182,6 +182,9 @@ export default function (pi) {
   }
 
   let agentActive = false;
+  // local patch: pi-subagents keeps async subagent runs alive after the parent
+  // turn settles; without this the pane's dot drops to idle while they work.
+  let subagentBusy = false;
   let blockedCount = 0;
   let blockedMessage: string | undefined;
   let lastState: AgentState | undefined;
@@ -192,7 +195,7 @@ export default function (pi) {
     if (blockedCount > 0) {
       return { state: "blocked" as const, message: blockedMessage };
     }
-    if (agentActive) {
+    if (agentActive || subagentBusy) {
       return { state: "working" as const, message: undefined };
     }
     return { state: "idle" as const, message: undefined };
@@ -223,6 +226,14 @@ export default function (pi) {
 
     blockedCount += 1;
     blockedMessage = data.label;
+    publishState();
+  });
+
+  pi.events.on("herdr:busy", (data) => {
+    if (!rootSession) {
+      return;
+    }
+    subagentBusy = data?.active === true;
     publishState();
   });
 

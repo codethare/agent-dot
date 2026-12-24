@@ -1,5 +1,5 @@
 #!/bin/sh
-# CPU / memory readout for the tab bar's right side (ui.tab_bar_right in config.toml).
+# CPU / memory / swap readout for the tab bar's right side (ui.tab_bar_right in config.toml).
 # Herdr keeps only the last line and strips escape sequences, so this is plain text.
 set -u
 
@@ -7,6 +7,7 @@ cache="${XDG_CACHE_HOME:-$HOME/.cache}/herdr"
 state="$cache/cpu.state"
 icon_cpu=$(printf '\357\213\233')   # nf-fa-microchip U+F2DB
 icon_mem=$(printf '\357\224\270')   # nf-fa-memory    U+F538
+icon_swap=$(printf '\357\203\254')  # nf-fa-exchange  U+F0EC
 
 # "<total> <idle+iowait>" of the first line of /proc/stat.
 sample() {
@@ -40,5 +41,12 @@ mem_pct() {
     }' /proc/meminfo
 }
 
+swap_pct() {
+    awk '/^SwapTotal:/ { t = $2 } /^SwapFree:/ { f = $2 } END {
+        if (t > 0) printf "%d", 100 * (t - f) / t + 0.5
+        else print 0
+    }' /proc/meminfo
+}
+
 [ -r /proc/stat ] && [ -r /proc/meminfo ] || exit 0
-printf '%s %2d%%  %s %2d%%\n' "$icon_cpu" "$(cpu_pct)" "$icon_mem" "$(mem_pct)"
+printf '%s %2d%%  %s %2d%%  %s %2d%%\n' "$icon_cpu" "$(cpu_pct)" "$icon_mem" "$(mem_pct)" "$icon_swap" "$(swap_pct)"

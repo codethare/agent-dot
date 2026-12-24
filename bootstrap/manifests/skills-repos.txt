@@ -1,3 +1,7 @@
 agent-skills	https://github.com/addyosmani/agent-skills
 designersAndEngineers	https://github.com/emilkowalski/skills
+mattpocock-skills	https://github.com/mattpocock/skills
+oh-my-design	https://github.com/kwakseongjae/oh-my-design
+ponytail	https://github.com/DietrichGebert/ponytail
 superpowers	https://github.com/obra/superpowers
+threejs-skills	https://github.com/MengTo/Skills

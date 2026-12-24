@@ -1,5 +1,5 @@
 {
-  "modelKey": "opencode-go/claude-haiku-5-5",
+  "modelKey": "opencode-go/deepseek-v4.1-flash",
   "effort": "high",
   "disabledForModels": [
     "commandcode/claude-sonnet-5-5",

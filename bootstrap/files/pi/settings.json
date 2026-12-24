@@ -1,57 +1,48 @@
 {
   "quietStartup": true,
-  "tuiMode": "regular",
+  "tuiMode": "fullscreen",
   "npmCommand": [
     "bun"
   ],
   "packages": [
-    "npm:pi-subagents",
     "git:github.com/DietrichGebert/ponytail",
-    "npm:pi-mcp-adapter",
-    "npm:@ff-labs/pi-fff",
-    "npm:pi-codex-goal",
-    "npm:@quintinshaw/pi-dynamic-workflows",
-    {
-      "source": "npm:pi-skill-shiori",
-      "extensions": [
-        "-src/index.ts"
-      ]
-    },
+    "npm:pi-subagents",
     "npm:pi-web-access",
     "npm:context-mode",
-    "npm:@ogulcancelik/pi-ghost",
     "npm:pi-cache-optimizer",
-    {
-      "source": "npm:pi-sandbox",
-      "extensions": [
-        "-index.ts"
-      ]
-    },
-    "npm:open-codebase-index",
+    "npm:pi-sandbox",
     "npm:@juicesharp/rpiv-advisor",
+    "npm:@narumitw/pi-lsp",
     "npm:@narumitw/pi-retry",
-    "git:github.com/obra/superpowers",
-    "npm:pi-lens"
+    "npm:@narumitw/pi-plan-mode",
+    "npm:@juicesharp/rpiv-todo",
+    "npm:pi-context-view",
+    "npm:pi-hashline-edit-pro",
+    "npm:@juicesharp/rpiv-ask-user-question",
+    "../../as/agent/pi/pi-tool-view"
   ],
   "defaultProvider": "opencode-go",
   "defaultModel": "deepseek-v4.1-flash",
   "defaultThinkingLevel": "high",
   "subagents": {
     "defaultModel": "opencode-go/deepseek-v4.1-flash",
-    "defaultThinking": "medium",
+    "defaultThinking": "high",
     "agentOverrides": {
       "oracle": {
-        "model": "opencode-go/deepseek-v4.1-flash"
+        "model": "opencode-go/kimi-k3.1-pro",
+        "thinking": "high"
       },
       "reviewer": {
-        "model": "opencode-go/deepseek-v4.1-flash"
+        "model": "opencode-go/kimi-k3.1-pro",
+        "thinking": "high"
       },
       "evidence-auditor": {
-        "model": "opencode-go/deepseek-v4.1-flash"
+        "model": "opencode-go/kimi-k3.1-pro",
+        "thinking": "high"
       },
       "worker": {
         "model": "opencode-go/deepseek-v4.1-flash",
-        "thinking": "medium"
+        "thinking": "high"
       },
       "scout": {
         "model": "opencode-go/deepseek-v4.1-flash"
@@ -68,15 +59,15 @@
       "strict": false,
       "allow": [
         "inherit",
-        "opencode-go/deepseek-v4.1-flash"
+        "opencode-go/deepseek-v4.1-flash",
+        "opencode-go/kimi-k3.1-pro"
       ]
     }
   },
-  "hideThinkingBlock": false,
+  "hideThinkingBlock": true,
+  "theme": "grok-night",
+  "radiusIntroShown": true,
   "extensions": [
-    "-builtin:mcp",
-    "-extensions/pi-gzip.ts",
-    "-extensions/next-suggestion.ts"
-  ],
-  "theme": "solarized-osaka"
+    "-extensions/footer.ts"
+  ]
 }
