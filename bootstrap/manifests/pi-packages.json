@@ -13,5 +13,7 @@
   "npm:pi-context-view",
   "npm:pi-hashline-edit-pro",
   "npm:@juicesharp/rpiv-ask-user-question",
-  "../../as/agent/pi/pi-tool-view"
+  "../../as/agent/pi/pi-tool-view",
+  "../../as/agent/pi/pi-next-suggestion",
+  "npm:@narumitw/pi-btw"
 ]

@@ -2,17 +2,22 @@
 # Capture the tracked agent config and publish the snapshot.
 # Run by agent-dot-backup.timer; AGENT_DOT_REPO overrides repo discovery.
 # Failures alert the ntfy topic in $NTFY_TOPIC ($NTFY_SERVER, default
-# https://ntfy.sh); with the topic unset the alert is skipped.
+# https://ntfy.sh), falling back to the topic in $HOME/.config/keys/ntfy; with
+# both unset the alert is skipped.
 set -euo pipefail
 
 _notified=0
 
 notify() { # notify <title> <body>
-  [ -n "${NTFY_TOPIC:-}" ] || return 0
+  local topic=${NTFY_TOPIC:-}
+  if [ -z "$topic" ] && [ -r "$HOME/.config/keys/ntfy" ]; then
+    topic=$(tr -d '[:space:]' <"$HOME/.config/keys/ntfy" 2>/dev/null || true)
+  fi
+  [ -n "$topic" ] || return 0
   command -v curl >/dev/null 2>&1 || return 0
   local srv=${NTFY_SERVER:-https://ntfy.sh}
   srv=${srv%/}
-  curl -fsS --max-time 15 -H "Title: $1" -d "$2" "$srv/$NTFY_TOPIC" >/dev/null 2>&1 || true
+  curl -fsS --max-time 15 -H "Title: $1" -d "$2" "$srv/$topic" >/dev/null 2>&1 || true
 }
 
 fail() { # fail <message> [exit_code]
@@ -23,6 +28,25 @@ fail() { # fail <message> [exit_code]
   exit "$code"
 }
 
+retry_git() { # retry_git <label> <git args...>
+  local label=$1
+  shift
+  local attempt delay=2
+  local -a cmd=(git "$@")
+  if command -v timeout >/dev/null 2>&1; then
+    cmd=(timeout 8 git "$@")
+  fi
+  for attempt in 1 2 3; do
+    if "${cmd[@]}"; then
+      return 0
+    fi
+    if [ "$attempt" -lt 3 ]; then
+      echo "agent-dot-backup: $label failed (attempt $attempt/3); retrying in ${delay}s" >&2
+      sleep "$delay"
+    fi
+  done
+  fail "$label failed after 3 attempts"
+}
 on_exit() {
   local rc=$?
   if [ "$rc" -ne 0 ] && [ "$_notified" -eq 0 ]; then
@@ -35,6 +59,7 @@ is_checkout() {
   [ -f "$1/bootstrap/capture.sh" ] &&
     [ "$(git -C "$1" rev-parse --is-inside-work-tree 2>/dev/null)" = true ]
 }
+
 
 repo=${AGENT_DOT_REPO:-}
 if [ -z "$repo" ]; then
@@ -75,6 +100,6 @@ if [ "$rc" -ne 0 ]; then
   fail "cannot lock $lock" "$rc"
 fi
 
-git pull --ff-only --quiet
+retry_git "git pull" pull --ff-only --quiet
 bash bootstrap/capture.sh --commit
-git push --quiet
+retry_git "git push" push --quiet

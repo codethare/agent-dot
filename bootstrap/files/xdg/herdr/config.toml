@@ -58,8 +58,8 @@ tab_bar_right = [
 sidebar_width = 18
 sidebar_max_width = 22
 pane_borders = "auto"        # auto | always | off(旧布尔
-pane_outer_borders = false   # 你现在关掉了，外框那 1 行 1
-pane_gaps = true             # 让相邻 pane 不共用分割线
+# pane_outer_borders = false   # 你现在关掉了，外框那 1 行 1
+# pane_gaps = true             # 让相邻 pane 不共用分割线
 show_agent_labels_on_pane_borders = false
 
 [ui.sidebar.spaces]

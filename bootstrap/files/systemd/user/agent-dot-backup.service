@@ -1,5 +1,7 @@
 [Unit]
 Description=Capture and push agent-dot config backup
+Wants=network-online.target
+After=network-online.target
 
 [Service]
 Type=oneshot

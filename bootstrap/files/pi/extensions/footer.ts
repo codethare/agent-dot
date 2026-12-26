@@ -1,6 +1,7 @@
-import type {
-  ExtensionAPI,
-  ExtensionContext,
+import {
+  CustomEditor,
+  type ExtensionAPI,
+  type ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { spawnSync } from "node:child_process";
@@ -18,6 +19,51 @@ function visibleStatus(key: string, text: string): string {
   const clean = sanitizeStatusText(text);
   if (key !== "pi-cache-stats") return clean;
   return clean.includes("⚠️ compat") ? "⚠️ compat" : "";
+}
+
+function statusSummary(statuses: ReadonlyMap<string, string>): string {
+  return Array.from(statuses.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, text]) => visibleStatus(key, text))
+    .filter(Boolean)
+    .join(" ");
+}
+
+// Footer callback owns the only handle on extension statuses; the editor asks
+// it again on every render.
+let statusSource: (() => ReadonlyMap<string, string>) | undefined;
+
+type BorderEditor = {
+  borderColor: (text: string) => string;
+  renderTopBorder?: (width: number, hiddenLineCount: number) => string;
+  __statusBorder?: true;
+};
+
+// Top border of the input box shows the statuses on the right, mirroring the
+// working spinner on the left. Patches CustomEditor.prototype so every editor
+// instance gets the tag, including ones another extension registers during
+// session_start (pi-next-suggestion owns its own CustomEditor subclass).
+function decorateBorder(proto: any): void {
+  const original = proto.renderTopBorder;
+  if (!original || proto.__statusBorder) return;
+  proto.__statusBorder = true;
+  proto.renderTopBorder = function (
+    this: BorderEditor,
+    width: number,
+    hiddenLineCount: number,
+  ): string {
+    const label = statusSource ? statusSummary(statusSource()) : "";
+    const maxLabel = width - 12;
+    if (!label || maxLabel < 4) return original.call(this, width, hiddenLineCount);
+
+    const tag = ` ${truncateToWidth(label, maxLabel, "…")} `;
+    const suffix = this.borderColor("──");
+    return (
+      original.call(this, width - visibleWidth(tag) - 2, hiddenLineCount) +
+      tag +
+      suffix
+    );
+  };
 }
 
 // Last three path segments in full: /a/b/c/d/e -> …/c/d/e
@@ -88,24 +134,45 @@ function gitStatus(cwd: string): string {
     res.status === 0 ? parseGitStatus(res.stdout ?? "") : "");
 }
 
+type StatusData = {
+  getGitBranch(): string | null;
+  getExtensionStatuses(): ReadonlyMap<string, string>;
+  onBranchChange(callback: () => void): () => void;
+};
+
 function installFooter(pi: ExtensionAPI, ctx: ExtensionContext): void {
   if (!ctx.hasUI) return;
 
-  ctx.ui.setFooter((tui, theme, footerData) => {
-    const unsubscribe = footerData.onBranchChange(() => tui.requestRender());
+  let footerDataRef: StatusData | undefined;
 
+  // No bottom footer: an empty component only keeps the extension statuses and
+  // the branch-change trigger in reach.
+  ctx.ui.setFooter((tui, _theme, footerData) => {
+    statusSource = () => footerData.getExtensionStatuses();
+    footerDataRef = footerData;
+    const unsubscribe = footerData.onBranchChange(() => tui.requestRender());
     return {
       dispose: unsubscribe,
       invalidate() {},
+      render: () => [],
+    };
+  });
+
+  // Status bar stays pinned to the top of the screen as a non-capturing
+  // overlay, with a rule below it separating it from the output.
+  void ctx.ui.custom(
+    (_tui, theme) => ({
+      invalidate() {},
       render(width: number): string[] {
         const safeWidth = Math.max(1, width);
+        const footerData = footerDataRef;
 
         const contextUsage = ctx.getContextUsage();
         const percentNum = contextUsage?.percent ?? 0;
         const hasContext = contextUsage?.percent != null;
 
         // where am I: cwd, git branch as its qualifier
-        const branch = footerData.getGitBranch();
+        const branch = footerData?.getGitBranch() ?? null;
         let place = `📁 ${theme.fg("dim", abbreviatePath(ctx.cwd))}`;
         if (branch) {
           const counts = gitStatus(ctx.cwd);
@@ -122,15 +189,7 @@ function installFooter(pi: ExtensionAPI, ctx: ExtensionContext): void {
           `🤖${ctx.model?.id ?? "no-model"}${glyph ? ` 🧠${glyph}` : ""}`,
         );
 
-        // extension statuses live on the one line; there is no second row
-        const extStatuses = Array.from(footerData.getExtensionStatuses().entries())
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([key, text]) => visibleStatus(key, text))
-          .filter(Boolean)
-          .join(" ");
-        const head = [place, spend, model, extStatuses]
-          .filter(Boolean)
-          .join(GROUP_GAP);
+        const head = [place, spend, model].filter(Boolean).join(GROUP_GAP);
 
         // right corner: context pressure as a bare number
         const chip = hasContext ? `📊 ${percentNum.toFixed(0)}%` : "";
@@ -163,10 +222,21 @@ function installFooter(pi: ExtensionAPI, ctx: ExtensionContext): void {
           );
         }
 
-        return [line];
+        return [line, theme.fg("border", "─".repeat(safeWidth))];
       },
-    };
-  });
+    }),
+    {
+      overlay: true,
+      overlayOptions: {
+        anchor: "top-left",
+        row: 0,
+        col: 0,
+        width: "100%",
+        nonCapturing: true,
+      },
+    },
+  );
+  decorateBorder(CustomEditor.prototype);
 }
 
 export default function customFooterExtension(pi: ExtensionAPI) {
@@ -192,5 +262,27 @@ if (import.meta.main) {
   );
   assert(visibleStatus("pi-cache-stats", "· DS cache 35/36 95.5%") === "", "cache stats dropped");
   assert(visibleStatus("sandbox", "🔒 Sandbox: 1 domains") === "🔒 Sandbox: 1 domains", "other status kept");
+  assert(
+    statusSummary(
+      new Map([
+        ["sandbox", "🔒 Sandbox: 1 domains"],
+        ["pi-cache-stats", "· DS cache 35/36 95.5% ⚠️ compat"],
+      ]),
+    ) === "⚠️ compat 🔒 Sandbox: 1 domains",
+    "status summary sorts keys and filters",
+  );
+  statusSource = () =>
+    new Map([["sandbox", "🔒 Sandbox: 1 domains"]]);
+  const fake: BorderEditor = {
+    borderColor: (t) => t,
+    renderTopBorder: (w) => "─".repeat(w),
+  };
+  decorateBorder(fake);
+  const border = fake.renderTopBorder!(40, 0);
+  assert(
+    border.includes("🔒 Sandbox: 1 domains") && visibleWidth(border) === 40,
+    "decorate border keeps width and adds status",
+  );
+  statusSource = undefined;
   console.log("footer.ts self-check OK");
 }
