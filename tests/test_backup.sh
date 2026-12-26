@@ -12,7 +12,8 @@ setup_backup_fixture() {
 }
 
 run_backup() {
-  ( AGENT_DOT_REPO="${AGENT_DOT_REPO:-$FIX/repo}" \
+  ( HOME="$FIX/home" \
+    AGENT_DOT_REPO="${AGENT_DOT_REPO:-$FIX/repo}" \
     AGENT_BOOTSTRAP_HOME="$FIX/home" \
     XDG_RUNTIME_DIR="$FIX/run" \
     PATH="$FIX/bin:$PATH" \
@@ -170,4 +171,74 @@ test_backup_alert_curl_failure_keeps_exit() {
   git -C "$FIX/repo" branch --unset-upstream
   out=$(NTFY_TOPIC=testtopic NTFY_SERVER=http://ntfy.test run_backup 2>&1); rc=$?
   assert_eq "1" "$rc" "curl failure does not mask original failure"
+}
+
+stub_flaky_git() {
+  local real_git
+  real_git=$(command -v git)
+  cat > "$FIX/bin/git" <<EOF
+#!/usr/bin/env bash
+sub=\${1:-}
+if [ "\$sub" = pull ] || [ "\$sub" = push ]; then
+  key="$FIX/fail-\$sub"
+  if [ -f "\$key" ]; then
+    n=\$(cat "\$key")
+    if [ "\$n" -gt 0 ]; then
+      echo \$((n - 1)) > "\$key"
+      echo "simulated git \$sub network failure" >&2
+      exit 1
+    fi
+  fi
+fi
+exec "$real_git" "\$@"
+EOF
+  chmod +x "$FIX/bin/git"
+  printf '#!/bin/sh\nexit 0\n' > "$FIX/bin/sleep"
+  chmod +x "$FIX/bin/sleep"
+}
+
+test_backup_retries_transient_network_failures() {
+  setup_backup_fixture
+  stub_flaky_git
+  echo 1 > "$FIX/fail-pull"
+  echo 1 > "$FIX/fail-push"
+  out=$(run_backup 2>&1); rc=$?
+  assert_eq "0" "$rc" "backup succeeds after retries"
+  assert_eq "chore(bootstrap): capture agent config" \
+    "$(git --git-dir="$FIX/remote.git" log -1 --format=%s)" "eventual push arrived"
+  assert_contains "$out" "simulated git pull network failure"
+  assert_contains "$out" "simulated git push network failure"
+  assert_not_contains "$out" "failed after 3 attempts"
+}
+
+test_backup_reports_persistent_pull_failure() {
+  setup_backup_fixture
+  stub_flaky_git
+  echo 99 > "$FIX/fail-pull"
+  out=$(run_backup 2>&1); rc=$?
+  assert_eq "1" "$rc" "persistent pull failure exits 1"
+  assert_contains "$out" "git pull failed after 3 attempts"
+  assert_eq "96" "$(cat "$FIX/fail-pull")" "three pull attempts"
+}
+
+test_backup_reports_persistent_push_failure() {
+  setup_backup_fixture
+  stub_flaky_git
+  echo 99 > "$FIX/fail-push"
+  out=$(run_backup 2>&1); rc=$?
+  assert_eq "1" "$rc" "persistent push failure exits 1"
+  assert_contains "$out" "git push failed after 3 attempts"
+  assert_eq "96" "$(cat "$FIX/fail-push")" "three push attempts"
+}
+
+test_backup_falls_back_to_ntfy_topic_file() {
+  setup_backup_fixture
+  stub_curl
+  mkdir -p "$FIX/home/.config/keys"
+  printf 'filetopic\n' > "$FIX/home/.config/keys/ntfy"
+  git -C "$FIX/repo" branch --unset-upstream
+  out=$(NTFY_TOPIC= NTFY_SERVER=http://ntfy.test run_backup 2>&1); rc=$?
+  assert_eq "1" "$rc" "missing upstream fails"
+  assert_eq "1" "$(alert_count)" "one alert sent from topic file"
+  assert_contains "$(cat "$FIX/ntfy.log")" "http://ntfy.test/filetopic" "alert posts to file topic"
 }
