@@ -73,7 +73,7 @@
 		"thinkingMinimal": "base00",
 		"thinkingLow": "cyan",
 		"thinkingMedium": "blue",
-		"thinkingHigh": "violet",
+		"thinkingHigh": "#278bd3",
 		"thinkingXhigh": "magenta",
 		"thinkingMax": "orange",
 		"bashMode": "green"

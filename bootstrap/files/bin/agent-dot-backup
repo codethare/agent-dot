@@ -13,11 +13,27 @@ notify() { # notify <title> <body>
   if [ -z "$topic" ] && [ -r "$HOME/.config/keys/ntfy" ]; then
     topic=$(tr -d '[:space:]' <"$HOME/.config/keys/ntfy" 2>/dev/null || true)
   fi
-  [ -n "$topic" ] || return 0
-  command -v curl >/dev/null 2>&1 || return 0
+  if [ -z "$topic" ]; then
+    echo "agent-dot-backup: no alert topic configured; alert skipped" >&2
+    return 0
+  fi
+  if ! command -v curl >/dev/null 2>&1; then
+    echo "agent-dot-backup: curl not found; alert skipped" >&2
+    return 0
+  fi
   local srv=${NTFY_SERVER:-https://ntfy.sh}
   srv=${srv%/}
-  curl -fsS --max-time 15 -H "Title: $1" -d "$2" "$srv/$topic" >/dev/null 2>&1 || true
+  local attempt
+  for attempt in 1 2 3; do
+    if curl -fsS --max-time 15 -H "Title: $1" -d "$2" "$srv/$topic" >/dev/null 2>&1; then
+      return 0
+    fi
+    if [ "$attempt" -lt 3 ]; then
+      sleep "$((attempt * 2))"
+    fi
+  done
+  echo "agent-dot-backup: alert delivery failed (3 attempts)" >&2
+  return 0
 }
 
 fail() { # fail <message> [exit_code]

@@ -3,7 +3,6 @@
   "npm:pi-subagents",
   "npm:pi-web-access",
   "npm:context-mode",
-  "npm:pi-cache-optimizer",
   "npm:pi-sandbox",
   "npm:@juicesharp/rpiv-advisor",
   "npm:@narumitw/pi-lsp",
@@ -15,5 +14,8 @@
   "npm:@juicesharp/rpiv-ask-user-question",
   "../../as/agent/pi/pi-tool-view",
   "../../as/agent/pi/pi-next-suggestion",
-  "npm:@narumitw/pi-btw"
+  "npm:@narumitw/pi-btw",
+  "git:github.com/obra/superpowers",
+  "npm:pi-skill-shiori",
+  "npm:pi-cache-optimizer"
 ]
