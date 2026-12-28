@@ -208,3 +208,12 @@ test_install_dry_run_without_tools() {
   assert_eq "0" "$rc" "preview works before pi exists"
   assert_contains "$out" "would run: pi update --extensions"
 }
+
+test_install_expands_shiori_home_placeholder() {
+  prepare_install
+  printf 'inventory:\n  roots:\n    - $HOME/.agents/skills\n' > "$FIX/repo/bootstrap/files/pi/skill-shiori.yml"
+  run_install --only pifiles >/dev/null 2>&1
+  assert_eq "0" "$?" "exit"
+  assert_contains "$(cat "$FIX/home/.pi/agent/skill-shiori.yml")" "$FIX/home/.agents/skills"
+  assert_not_contains "$(cat "$FIX/home/.pi/agent/skill-shiori.yml")" '$HOME'
+}

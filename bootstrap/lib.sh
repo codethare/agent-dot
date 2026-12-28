@@ -19,10 +19,13 @@ map_entries() {
     "pi/AGENTS.md"                     ".pi/agent/AGENTS.md"                     "file" \
     "pi/settings.json"                 ".pi/agent/settings.json"                 "file" \
     "pi/keybindings.json"              ".pi/agent/keybindings.json"              "file" \
-    "pi/.mcp.json"                     ".pi/agent/.mcp.json"                     "file" \
+    "pi/mcp.json"                      ".pi/agent/mcp.json"                      "file" \
     "pi/commandcode-models.json"       ".pi/agent/commandcode-models.json"       "file" \
     "pi/sandbox.json"                  ".pi/agent/sandbox.json"                  "file" \
     "pi/pi-ntfy.json"                  ".pi/agent/pi-ntfy.json"                  "file" \
+    "pi/pi-lsp.json"                   ".pi/agent/pi-lsp.json"                   "file" \
+    "pi/web-search.json"               ".pi/agent/web-search.json"               "file" \
+    "pi/skill-shiori.yml"              ".pi/agent/skill-shiori.yml"              "file" \
     "pi/themes"                        ".pi/agent/themes"                        "tree" \
     "pi/extensions"                    ".pi/agent/extensions"                    "tree" \
     "xdg/herdr/config.toml"            ".config/herdr/config.toml"               "file" \
@@ -54,6 +57,7 @@ entry_mode() {
 
 sanitize_copy() { python3 "$BOOTSTRAP_DIR/sanitize.py" "$1" "$2" "$3"; }
 sanitized_hash() { python3 "$BOOTSTRAP_DIR/sanitize.py" --hash "$1" "$2"; }
+restore_copy() { python3 "$BOOTSTRAP_DIR/sanitize.py" --restore "$1" "$2" "$3"; }
 
 log() { printf '==> %s\n' "$*"; }
 warn() { printf 'warn: %s\n' "$*" >&2; }

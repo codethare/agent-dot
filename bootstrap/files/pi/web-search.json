@@ -1,0 +1,41 @@
+{
+  "fetch": {
+    "allowedModes": [
+      "readable",
+      "raw",
+      "answer"
+    ]
+  },
+  "githubPrIssue": {
+    "enabled": false
+  },
+  "pdf": {
+    "provider": "unpdf"
+  },
+  "curator": {
+    "enabled": false
+  },
+  "searchRouting": {
+    "providers": [
+      "exa"
+    ],
+    "fallbackOn": [
+      "transient",
+      "quota",
+      "network",
+      "invalid-response"
+    ]
+  },
+  "fetchRouting": {
+    "providers": [
+      "http",
+      "jina"
+    ],
+    "allowRemoteHostedProviders": true
+  },
+  "tools": {
+    "sourceCheck": {
+      "enabled": false
+    }
+  }
+}

@@ -79,7 +79,7 @@ for all three (used by the tests); everything else reads `$HOME`.
 - `file` — copied through `bootstrap/sanitize.py`, stored under `bootstrap/files/`.
 - `tree` — copied verbatim (no sanitizing inside a tree).
 
-Currently 22 entries: `~/.pi/agent` (7 files + `themes/`, `extensions/`),
+Currently 25 entries: `~/.pi/agent` (10 files + `themes/`, `extensions/`),
 `~/.config/{herdr,ponytail,rpiv-advisor,openspec,codebase-index}`,
 `~/.config/systemd/user/{skills-pull,agent-dot-backup}.{service,timer}`, and
 `~/.local/bin/{skills-pull,agent-dot-backup}`.
@@ -138,9 +138,10 @@ git push                                # manual path; the timer pushes on a sch
 | `.pi/agent/settings.json` | drop `lastChangelogVersion`, `extensionChangelogVersions` |
 | `.pi/agent/pi-ntfy.json` | blank `topic` |
 | `.config/openspec/config.json` | drop `telemetry.anonymousId` |
+| `.pi/agent/skill-shiori.yml` | replace the home directory with `$HOME`; `install.sh` expands it back |
 
 Any other path is copied byte for byte. `verify.sh` compares sanitized hashes,
-so those three values never count as drift.
+so those values never count as drift.
 
 ### Verify
 

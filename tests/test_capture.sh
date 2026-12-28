@@ -102,3 +102,13 @@ test_capture_leak_scan_blocks_absolute_home_path() {
   assert_eq "1" "$rc" "absolute home path caught"
   assert_contains "$err" "leak scan:"
 }
+
+test_capture_redacts_shiori_home_path() {
+  make_fixture
+  mkdir -p "$FIX/home/.pi/agent"
+  printf 'inventory:\n  roots:\n    - %s/.agents/skills\n' "$FIX/home" > "$FIX/home/.pi/agent/skill-shiori.yml"
+  err=$(run_capture --commit 2>&1 >/dev/null); rc=$?
+  assert_eq "0" "$rc" "capture commits with redacted shiori home path"
+  assert_contains "$(cat "$FIX/repo/bootstrap/files/pi/skill-shiori.yml")" '$HOME/.agents/skills'
+  assert_not_contains "$(cat "$FIX/repo/bootstrap/files/pi/skill-shiori.yml")" "$FIX/home"
+}

@@ -79,7 +79,7 @@ XDG 配置。三个脚本负责进出；被跟踪的路径只在 `bootstrap/lib.
 - `file` — 经 `bootstrap/sanitize.py` 处理后存到 `bootstrap/files/`。
 - `tree` — 原样复制，树内不做 sanitize。
 
-当前 22 条：`~/.pi/agent`（7 个文件 + `themes/`、`extensions/`）、
+当前 25 条：`~/.pi/agent`（10 个文件 + `themes/`、`extensions/`）、
 `~/.config/{herdr,ponytail,rpiv-advisor,openspec,codebase-index}`、
 `~/.config/systemd/user/{skills-pull,agent-dot-backup}.{service,timer}`，以及
 `~/.local/bin/{skills-pull,agent-dot-backup}`。
@@ -131,8 +131,9 @@ git push                                # 手动流程由你决定；定时任�
 | `.pi/agent/settings.json` | 删除 `lastChangelogVersion`、`extensionChangelogVersions` |
 | `.pi/agent/pi-ntfy.json` | 把 `topic` 置空 |
 | `.config/openspec/config.json` | 删除 `telemetry.anonymousId` |
+| `.pi/agent/skill-shiori.yml` | 把 home 目录替换为 `$HOME`，`install.sh` 还原时展开回来 |
 
-其他路径逐字节复制。`verify.sh` 比较的是 sanitize 之后的哈希，所以这三个值
+其他路径逐字节复制。`verify.sh` 比较的是 sanitize 之后的哈希，所以这些值
 永远不会算作漂移。
 
 ### Verify（仓库 ↔ 机器）

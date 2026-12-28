@@ -123,7 +123,7 @@ step_pifiles() {
       esac
       cp -a "$src" "$dest"
     else
-      cp "$src" "$dest"
+      restore_copy "$home_rel" "$src" "$dest"
       chmod "$(entry_mode "$home_rel")" "$dest"
     fi
   done < <(map_entries)

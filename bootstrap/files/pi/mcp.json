@@ -1,0 +1,22 @@
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "context7": {
+      "url": "https://mcp.context7.com/mcp",
+      "protocol": "auto",
+      "exposure": "deferred",
+      "description": "Library documentation lookup (resolve id, then query docs)"
+    },
+    "deepwiki": {
+      "url": "https://mcp.deepwiki.com/mcp",
+      "exposure": "deferred",
+      "description": "Ask questions about any public GitHub repository"
+    },
+    "agent-browser": {
+      "command": "agent-browser",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

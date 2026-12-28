@@ -1,8 +1,17 @@
-test_map_entries_has_22_unique_paths() {
+test_map_entries_has_25_unique_paths() {
   . "$REPO/bootstrap/lib.sh"
-  assert_eq "22" "$(map_entries | wc -l | tr -d ' ')" "row count"
-  assert_eq "22" "$(map_entries | cut -f2 | sort -u | wc -l | tr -d ' ')" "unique home paths"
+  assert_eq "25" "$(map_entries | wc -l | tr -d ' ')" "row count"
+  assert_eq "25" "$(map_entries | cut -f2 | sort -u | wc -l | tr -d ' ')" "unique home paths"
   assert_eq "2" "$(map_entries | awk -F'\t' '$3=="tree"' | wc -l | tr -d ' ')" "tree entries"
+}
+
+test_map_entries_covers_pi_agent_configs() {
+  . "$REPO/bootstrap/lib.sh"
+  local path
+  for path in .pi/agent/mcp.json .pi/agent/skill-shiori.yml .pi/agent/pi-lsp.json .pi/agent/web-search.json .pi/agent/extensions; do
+    if map_entries | cut -f2 | grep -Fxq "$path"; then PASS=$((PASS+1)); else FAIL=$((FAIL+1)); echo "FAIL: missing map entry $path"; fi
+  done
+  if map_entries | cut -f2 | grep -Fxq .pi/agent/.mcp.json; then FAIL=$((FAIL+1)); echo "FAIL: legacy .mcp.json still mapped"; else PASS=$((PASS+1)); fi
 }
 
 test_map_entries_home_paths_are_relative() {

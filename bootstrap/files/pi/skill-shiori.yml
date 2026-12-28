@@ -1,0 +1,526 @@
+# Pi Skill Shiori policy. This project file overrides ~/.pi/agent/skill-shiori.yml.
+
+zeroCatalog:
+  enabled: true
+
+defaults:
+  # Skills with disable-model-invocation stay manual (/skill:<name> still works).
+  activation: explicit
+
+candidateInjection:
+  maxCandidates: 3
+  minScore: 0.62
+
+# All skill roots below are indexed, so no catalog entry needs an exemption.
+# The built-in default names pi-skill-shiori, which is not an installed skill.
+alwaysVisible: []
+
+inventory:
+  # Pi loads package skills and ~/.agents skills through symlinks; Shiori walks
+  # symlinked directories. Roots must be absolute: ~ is not expanded.
+  roots:
+    - $HOME/.agents/skills
+    - $HOME/.pi/agent/git/github.com/DietrichGebert/ponytail/skills
+    - $HOME/.pi/agent/npm/node_modules/pi-subagents/skills
+    - $HOME/.pi/agent/git/github.com/obra/superpowers/skills
+
+# Only skills without disable-model-invocation are triggerable here. A trigger
+# match scores 0.95 and outranks description matches.
+skills:
+  tdd:
+    activation: triggerable
+    triggers:
+      include:
+        - tdd
+        - test-driven
+        - red-green-refactor
+        - write tests first
+        - 先写测试
+        - 测试驱动
+      exclude:
+        - test-driven-development
+        - test-driven development
+        - test driven development
+        - superpowers:test-driven-development
+
+  code-review:
+    activation: triggerable
+    triggers:
+      include:
+        - review since
+        - code review
+        - review code
+        - 代码审查
+        - 审查代码
+        - standards review
+        - spec review
+        - review against the spec
+        - review against spec
+        - two-axis review
+        - check repo standards
+        - 对照规范审查
+        - 规格审查
+        - 审查代码规范
+        - code-review
+      exclude:
+        - review feedback
+        - request code review
+        - requesting code review
+        - receiving code review
+        - 处理审查意见
+        - 请求代码审查
+        - requesting-code-review
+        - receiving-code-review
+        - superpowers:requesting-code-review
+        - superpowers:receiving-code-review
+
+  ponytail:
+    activation: triggerable
+    triggers:
+      include:
+        - ponytail
+        - be lazy
+        - simplest solution
+        - smallest change
+        - yagni
+        - over-engineered
+        - 最简
+        - 最小改动
+        - 偷懒
+      exclude:
+        - ponytail-review
+        - ponytail review
+        - ponytail-audit
+        - ponytail audit
+        - ponytail-debt
+        - ponytail debt
+        - ponytail-gain
+        - ponytail gain
+        - ponytail-help
+        - ponytail help
+        - ponytail savings
+        - what does ponytail save
+        - ponytail impact
+        - what did ponytail defer
+        - how do i use ponytail
+        - ponytail levels
+        - ponytail 用法
+        - ponytail-task-to-pr
+        - task to pr
+
+  ponytail-review:
+    activation: triggerable
+    triggers:
+      include:
+        - review this
+        - review my pr
+        - review the last commit
+        - review the diff
+        - review my changes
+        - quality review
+        - 审查这个
+        - 看看这个改动
+        - ponytail-review
+        - ponytail review
+      exclude:
+        - code review
+        - 代码审查
+        - requesting-code-review
+        - receiving-code-review
+        - superpowers:requesting-code-review
+        - superpowers:receiving-code-review
+
+  ponytail-audit:
+    activation: triggerable
+    triggers:
+      include:
+        - ponytail-audit
+        - ponytail audit
+        - audit this repo
+        - audit the repo
+        - audit the codebase
+        - whole repo audit
+        - security audit
+        - find bloat
+        - 全仓库审计
+        - 代码库审计
+        - 仓库审计
+
+  ponytail-debt:
+    activation: triggerable
+    triggers:
+      include:
+        - ponytail-debt
+        - ponytail debt
+        - shortcut ledger
+        - list the shortcuts
+        - shortcut comments
+        - what did ponytail defer
+        - 技术债
+
+  ponytail-gain:
+    activation: triggerable
+    triggers:
+      include:
+        - ponytail-gain
+        - ponytail gain
+        - ponytail savings
+        - what does ponytail save
+        - ponytail impact
+
+  ponytail-help:
+    activation: triggerable
+    triggers:
+      include:
+        - ponytail-help
+        - ponytail help
+        - how do i use ponytail
+        - ponytail levels
+        - ponytail 用法
+
+  council-mode:
+    activation: triggerable
+    triggers:
+      include:
+        - council mode
+        - /council
+        - convene advisors
+        - advisor council
+        - debate a decision
+        - cross-examine recommendations
+        - 议会
+        - 召开顾问
+
+  diagnosing-bugs:
+    activation: triggerable
+    triggers:
+      include:
+        - diagnose
+        - debug this
+        - debugging
+        - failing test
+        - bug report
+        - regression
+        - performance regression
+        - crashes
+        - 排查
+        - 调试
+        - 报错
+        - 性能回归
+        - diagnosing-bugs
+      exclude:
+        - systematic-debugging
+        - systematic debugging
+        - superpowers:systematic-debugging
+
+  codebase-design:
+    activation: triggerable
+    triggers:
+      include:
+        - deep module
+        - deep modules
+        - module interface
+        - design a module
+        - module seam
+        - deepening
+        - 深模块
+        - 模块接口
+        - 模块设计
+      exclude:
+        - audit
+        - 审计
+
+  domain-modeling:
+    activation: triggerable
+    triggers:
+      include:
+        - glossary
+        - domain model
+        - domain vocabulary
+        - ubiquitous language
+        - adr record
+        - 术语表
+        - 领域模型
+        - 领域术语
+
+  grilling:
+    activation: triggerable
+    triggers:
+      include:
+        - grill me
+        - grilling
+        - grill this
+        - stress-test
+        - stress test my plan
+        - challenge my plan
+        - relentless interview
+        - 拷问
+        - 追问
+        - 质疑方案
+        - 挑战我的方案
+
+  isolated-dependency-upgrade:
+    activation: triggerable
+    triggers:
+      include:
+        - upgrade dependency
+        - upgrade a dependency
+        - bump dependency
+        - bump package
+        - outdated direct dependency
+        - isolated dependency upgrade
+        - 升级依赖
+        - 升级单个依赖
+
+  perfect-docs:
+    activation: triggerable
+    triggers:
+      include:
+        - documentation site
+        - docs site
+        - perfect docs
+        - documentation structure
+        - docs structure
+        - api reference docs
+        - 文档站
+        - 文档结构
+
+  pr:
+    activation: triggerable
+    triggers:
+      include:
+        - pr body
+        - pull request body
+        - pull request description
+        - write the pr
+        - write a pr
+        - pr 描述
+        - 写 pr
+      exclude:
+        - ponytail-task-to-pr
+        - task to pr
+
+  prototype:
+    activation: triggerable
+    triggers:
+      include:
+        - prototype
+        - throwaway prototype
+        - prototype this
+        - mockup
+        - quick prototype
+        - 原型
+
+  research:
+    activation: triggerable
+    triggers:
+      include:
+        - research
+        - investigate question
+        - primary sources
+        - research this
+        - 调研
+        - 查资料
+        - 研究一下
+
+  tailnet-access-via-guest:
+    activation: triggerable
+    triggers:
+      include:
+        - tailscale
+        - tailnet
+        - tailnet-only
+        - guest vm
+        - qemu guest
+        - 内网访问
+        - tailnet 访问
+
+  wizard:
+    activation: triggerable
+    triggers:
+      include:
+        - bash wizard
+        - interactive wizard
+        - setup wizard
+        - onboarding wizard
+        - provisioning wizard
+        - 向导
+        - 交互式向导
+
+  writing-for-agents:
+    activation: triggerable
+    triggers:
+      include:
+        - agents.md
+        - claude.md
+        - skill.md
+        - write a skill
+        - writing for agents
+        - agent-facing docs
+        - 写 skill
+        - 写技能文档
+        - writing-for-agents
+      exclude:
+        - writing-skills
+        - writing skills
+        - superpowers:writing-skills
+
+  # Superpowers skills (indexed from the superpowers package root). Skills that
+  # duplicate a project-primary skill stay explicit so only one skill owns each
+  # topic: tdd, diagnosing-bugs, writing-for-agents, and code-review win.
+  brainstorming:
+    activation: triggerable
+    triggers:
+      include:
+        - brainstorm
+        - brainstorming
+        - superpowers:brainstorming
+        - creative work
+        - new feature idea
+        - design a feature
+        - 头脑风暴
+        - 构思
+
+  writing-plans:
+    activation: triggerable
+    triggers:
+      include:
+        - writing plans
+        - writing-plans
+        - superpowers:writing-plans
+        - write a plan
+        - implementation plan
+        - plan the implementation
+        - 写计划
+        - 实现计划
+
+  verification-before-completion:
+    activation: triggerable
+    triggers:
+      include:
+        - verification before completion
+        - verification-before-completion
+        - superpowers:verification-before-completion
+        - verify before claiming done
+        - before claiming complete
+        - verify the work
+        - 完成前验证
+        - 验证完成
+
+  using-git-worktrees:
+    activation: triggerable
+    triggers:
+      include:
+        - git worktree
+        - using-git-worktrees
+        - superpowers:using-git-worktrees
+        - worktree
+        - isolated workspace
+        - 工作树
+
+  finishing-a-development-branch:
+    activation: triggerable
+    triggers:
+      include:
+        - finish development branch
+        - finishing-a-development-branch
+        - superpowers:finishing-a-development-branch
+        - finishing a branch
+        - finish the branch
+        - merge or pr
+        - 完成分支
+
+  dispatching-parallel-agents:
+    activation: triggerable
+    triggers:
+      include:
+        - parallel agents
+        - dispatching-parallel-agents
+        - superpowers:dispatching-parallel-agents
+        - dispatch agents
+        - parallel tasks
+        - 并行代理
+        - 并行任务
+
+  executing-plans:
+    activation: triggerable
+    triggers:
+      include:
+        - execute plan
+        - executing-plans
+        - superpowers:executing-plans
+        - executing plans
+        - implement the plan
+        - 执行计划
+
+  subagent-driven-development:
+    activation: triggerable
+    triggers:
+      include:
+        - subagent driven development
+        - subagent-driven-development
+        - superpowers:subagent-driven-development
+        - subagent development
+        - 子代理开发
+
+  receiving-code-review:
+    activation: triggerable
+    triggers:
+      include:
+        - review feedback
+        - receiving-code-review
+        - superpowers:receiving-code-review
+        - receiving code review
+        - 处理审查意见
+
+  requesting-code-review:
+    activation: triggerable
+    triggers:
+      include:
+        - request code review
+        - requesting-code-review
+        - superpowers:requesting-code-review
+        - requesting code review
+        - 请求代码审查
+
+  diagnosing-superpowers:
+    activation: triggerable
+    triggers:
+      include:
+        - diagnosing superpowers
+        - diagnosing-superpowers
+        - superpowers:diagnosing-superpowers
+        - superpowers session went wrong
+        - why did the session go wrong
+
+  # Exact-name triggers route superpowers:<name> to the superpowers skill; the
+  # project-primary skill excludes those names so the two groups do not collide.
+  # These are retrieval aliases only: shiori_load_skill still expects the bare
+  # skill name (e.g. test-driven-development, not superpowers:test-driven-development).
+  test-driven-development:
+    activation: triggerable
+    triggers:
+      include:
+        - test-driven-development
+        - test-driven development
+        - test driven development
+        - superpowers:test-driven-development
+
+  systematic-debugging:
+    activation: triggerable
+    triggers:
+      include:
+        - systematic-debugging
+        - systematic debugging
+        - superpowers:systematic-debugging
+
+  writing-skills:
+    activation: triggerable
+    triggers:
+      include:
+        - writing-skills
+        - writing skills
+        - superpowers:writing-skills
+
+  using-superpowers:
+    activation: explicit

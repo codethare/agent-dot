@@ -34,3 +34,17 @@ test_sanitized_hash_ignores_topic() {
   assert_eq "$h1" "$h2" "topic redacted"
   if printf '%s' "$h1" | grep -Eq '^[0-9a-f]{64}$'; then PASS=$((PASS+1)); else FAIL=$((FAIL+1)); echo "FAIL: hash is not sha256 hex: [$h1]"; fi
 }
+
+test_sanitize_shiori_replaces_home_with_placeholder() {
+  printf 'inventory:\n  roots:\n    - %s/.agents/skills\n' "$TMP/home" > "$TMP/shiori.yml"
+  AGENT_BOOTSTRAP_HOME="$TMP/home" python3 "$REPO/bootstrap/sanitize.py" .pi/agent/skill-shiori.yml "$TMP/shiori.yml" "$TMP/out.yml"
+  assert_contains "$(cat "$TMP/out.yml")" '$HOME/.agents/skills'
+  assert_not_contains "$(cat "$TMP/out.yml")" "$TMP/home"
+}
+
+test_sanitize_restore_expands_home_placeholder() {
+  printf 'inventory:\n  roots:\n    - $HOME/.agents/skills\n' > "$TMP/shiori.yml"
+  AGENT_BOOTSTRAP_HOME="$TMP/home" python3 "$REPO/bootstrap/sanitize.py" --restore .pi/agent/skill-shiori.yml "$TMP/shiori.yml" "$TMP/out.yml"
+  assert_contains "$(cat "$TMP/out.yml")" "$TMP/home/.agents/skills"
+  assert_not_contains "$(cat "$TMP/out.yml")" '$HOME'
+}
