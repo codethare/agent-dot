@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write a sanitized copy of one agent config file, or hash it.
+"""Sanitize, hash, or restore one agent config file.
 
 Usage:
   sanitize.py <home_rel> <src> <dest>            write the sanitized copy
