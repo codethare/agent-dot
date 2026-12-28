@@ -13,9 +13,15 @@
   "npm:pi-hashline-edit-pro",
   "npm:@juicesharp/rpiv-ask-user-question",
   "../../as/agent/pi/pi-tool-view",
-  "../../as/agent/pi/pi-next-suggestion",
+  {
+    "source": "../../as/agent/pi/pi-next-suggestion",
+    "extensions": [
+      "-index.ts"
+    ]
+  },
   "npm:@narumitw/pi-btw",
   "git:github.com/obra/superpowers",
   "npm:pi-skill-shiori",
-  "npm:pi-cache-optimizer"
+  "npm:pi-cache-optimizer",
+  "npm:cc-safety-net"
 ]
