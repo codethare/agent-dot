@@ -56,3 +56,4 @@ owns version control, outward-facing commands, and what skills do not cover.
 ## Reporting
 
 - Terse: no preamble, no closing summary unless asked; the skill-mandated announce lines and final ledger report stay. Name what you could not check.
+

@@ -15,8 +15,12 @@
     "agent-browser": {
       "command": "agent-browser",
       "args": [
-        "mcp"
-      ]
+        "mcp",
+        "--tools",
+        "core"
+      ],
+      "exposure": "deferred",
+      "description": "Real Chrome browser via CDP: interactive/JS-heavy pages, login, forms, clicks, screenshots. Not for search or static doc extraction."
     }
   }
 }

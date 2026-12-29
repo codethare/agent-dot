@@ -1,4 +1,6 @@
 {
+  "toolExposure": "deferred",
+  "toolActivation": "auto",
   "fetch": {
     "allowedModes": [
       "readable",

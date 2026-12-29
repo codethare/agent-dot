@@ -524,3 +524,25 @@ skills:
 
   using-superpowers:
     activation: explicit
+
+  agent-browser:
+    activation: triggerable
+    triggers:
+      include:
+        - agent-browser
+        - browser
+        - open a website
+        - open webpage
+        - debug page
+        - debug webpage
+        - take a screenshot
+        - screenshot
+        - fill out a form
+        - form
+        - click
+        - login
+        - scrape a page
+        - headless browser
+      exclude:
+        - web_search
+        - fetch_content
