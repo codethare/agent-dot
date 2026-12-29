@@ -168,9 +168,49 @@ test_backup_alert_hides_leak_match() {
 test_backup_alert_curl_failure_keeps_exit() {
   setup_backup_fixture
   stub_curl 22
+  printf '#!/bin/sh\nexit 0\n' > "$FIX/bin/sleep"; chmod +x "$FIX/bin/sleep"
   git -C "$FIX/repo" branch --unset-upstream
   out=$(NTFY_TOPIC=testtopic NTFY_SERVER=http://ntfy.test run_backup 2>&1); rc=$?
   assert_eq "1" "$rc" "curl failure does not mask original failure"
+}
+
+stub_flaky_curl() { # fail the first $1 alert posts, then log like stub_curl
+  local real="$FIX/bin/curl.real"
+  mv "$FIX/bin/curl" "$real"
+  cat > "$FIX/bin/curl" <<EOF
+#!/bin/sh
+n=\$(cat "$FIX/curl-fail" 2>/dev/null || echo 0)
+if [ "\$n" -gt 0 ]; then
+  echo \$((n - 1)) > "$FIX/curl-fail"
+  exit 22
+fi
+exec "$real" "\$@"
+EOF
+  chmod +x "$FIX/bin/curl"
+}
+
+test_backup_retries_alert_delivery() {
+  setup_backup_fixture
+  stub_curl
+  stub_flaky_curl
+  echo 1 > "$FIX/curl-fail"
+  printf '#!/bin/sh\nexit 0\n' > "$FIX/bin/sleep"; chmod +x "$FIX/bin/sleep"
+  git -C "$FIX/repo" branch --unset-upstream
+  out=$(NTFY_TOPIC=testtopic NTFY_SERVER=http://ntfy.test run_backup 2>&1); rc=$?
+  assert_eq "1" "$rc" "missing upstream fails"
+  assert_eq "1" "$(alert_count)" "alert delivered on retry"
+  assert_contains "$(cat "$FIX/ntfy.log")" "http://ntfy.test/testtopic" "retried alert reaches topic"
+}
+
+test_backup_logs_alert_failure_without_topic() {
+  setup_backup_fixture
+  stub_curl 22
+  printf '#!/bin/sh\nexit 0\n' > "$FIX/bin/sleep"; chmod +x "$FIX/bin/sleep"
+  git -C "$FIX/repo" branch --unset-upstream
+  out=$(NTFY_TOPIC=testtopic NTFY_SERVER=http://ntfy.test run_backup 2>&1); rc=$?
+  assert_eq "1" "$rc" "curl failure does not mask original failure"
+  assert_contains "$out" "alert delivery failed"
+  assert_not_contains "$out" "testtopic"
 }
 
 stub_flaky_git() {
